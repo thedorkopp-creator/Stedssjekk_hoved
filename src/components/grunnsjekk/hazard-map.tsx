@@ -54,6 +54,24 @@ type Basemap = "kart" | "flyfoto";
 interface HazardMapProps {
   layers: LayerState;
   selected: SelectedPlace | null;
+  onMovePin?: (lat: number, lon: number) => void;
+}
+
+function createPinElement(draggable: boolean): HTMLDivElement {
+  const wrapper = document.createElement("div");
+  wrapper.style.display = "flex";
+  wrapper.style.flexDirection = "column";
+  wrapper.style.alignItems = "center";
+  wrapper.style.cursor = draggable ? "grab" : "default";
+  wrapper.style.userSelect = "none";
+
+  const badgeHtml = draggable
+    ? `<div data-pin-hint="true" style="background:#ffffff;color:#0f4c3a;border:1px solid #d1d5db;border-radius:9999px;padding:3px 9px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.16);margin-bottom:4px;">Dra for å justere</div>`
+    : "";
+
+  wrapper.innerHTML = `${badgeHtml}<svg width="32" height="40" viewBox="0 0 32 40" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.28));display:block;"><path d="M16 0C7.163 0 0 7.163 0 16c0 11.2 16 24 16 24s16-12.8 16-24C32 7.163 24.837 0 16 0z" fill="#0f4c3a"/><circle cx="16" cy="15" r="6" fill="#ffffff"/></svg>`;
+
+  return wrapper;
 }
 
 function MapButton({
@@ -86,10 +104,14 @@ function MapButton({
   );
 }
 
-export default function HazardMap({ layers, selected }: HazardMapProps) {
+export default function HazardMap({ layers, selected, onMovePin }: HazardMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const markerDraggableRef = useRef<boolean | null>(null);
+  const onMovePinRef = useRef(onMovePin);
+  onMovePinRef.current = onMovePin;
+  const skipNextFlyRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [basemap, setBasemap] = useState<Basemap>("kart");
   const [showPropertyBorders, setShowPropertyBorders] = useState(false);
@@ -131,7 +153,6 @@ export default function HazardMap({ layers, selected }: HazardMapProps) {
       if (map.scrollZoom.isEnabled()) {
         map.scrollZoom.disable();
       }
-
       e.preventDefault();
       const rect = container.getBoundingClientRect();
       const point: [number, number] = [e.clientX - rect.left, e.clientY - rect.top];
@@ -222,13 +243,14 @@ export default function HazardMap({ layers, selected }: HazardMapProps) {
     });
     return () => {
       container.removeEventListener("wheel", handleCustomWheel, { capture: true });
+      markerRef.current?.remove();
       markerRef.current = null;
+      markerDraggableRef.current = null;
       mapRef.current = null;
       setReady(false);
       map.remove();
     };
   }, []);
-
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -276,16 +298,45 @@ export default function HazardMap({ layers, selected }: HazardMapProps) {
       if (markerRef.current) {
         markerRef.current.remove();
         markerRef.current = null;
+        markerDraggableRef.current = null;
       }
       return;
     }
 
-    map.flyTo({ center: [selected.lon, selected.lat], zoom: 16, duration: 900 });
+    const isDraggable = selected.label === "Din posisjon" || selected.label === "Delt posisjon";
 
-    if (!markerRef.current) {
-      markerRef.current = new Marker({ color: "#0f4c3a" })
+    if (skipNextFlyRef.current) {
+      skipNextFlyRef.current = false;
+    } else {
+      map.flyTo({ center: [selected.lon, selected.lat], zoom: 16, duration: 900 });
+    }
+
+    if (!markerRef.current || markerDraggableRef.current !== isDraggable) {
+      markerRef.current?.remove();
+      const element = createPinElement(isDraggable);
+      const marker = new Marker({
+        element,
+        anchor: "bottom",
+        draggable: isDraggable,
+      })
         .setLngLat([selected.lon, selected.lat])
         .addTo(map);
+
+      marker.on("dragstart", () => {
+        element.style.cursor = "grabbing";
+        const hint = element.querySelector("[data-pin-hint]") as HTMLElement | null;
+        if (hint) hint.style.display = "none";
+      });
+
+      marker.on("dragend", () => {
+        element.style.cursor = "grab";
+        const lngLat = marker.getLngLat();
+        skipNextFlyRef.current = true;
+        onMovePinRef.current?.(lngLat.lat, lngLat.lng);
+      });
+
+      markerRef.current = marker;
+      markerDraggableRef.current = isDraggable;
     } else {
       markerRef.current.setLngLat([selected.lon, selected.lat]);
     }

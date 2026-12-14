@@ -1,5 +1,5 @@
 import { ClientOnly } from "@tanstack/react-router";
-import { MapPin, X } from "lucide-react";
+import { Check, Copy, MapPin, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -26,6 +26,60 @@ const SHORT_LABELS: Record<HazardId, string> = {
   kulturminner: "Naturvern",
   terreng: "Terreng",
 };
+
+const URL_SLUGS: Record<HazardId, string> = {
+  kvikkleire: "kvikkleire",
+  flom: "flom",
+  radon: "radon",
+  steinsprang: "steinsprang",
+  kulturminner: "naturvern",
+  terreng: "terreng",
+};
+
+const SLUG_TO_HAZARD: Record<string, HazardId> = {
+  kvikkleire: "kvikkleire",
+  flom: "flom",
+  radon: "radon",
+  steinsprang: "steinsprang",
+  naturvern: "kulturminner",
+  kulturminner: "kulturminner",
+  terreng: "terreng",
+};
+
+function toSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "o")
+    .replace(/å/g, "a")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function buildPlaceSearch(place: SelectedPlace | null, hazardId: HazardId | null): string {
+  if (!place) return "/";
+  const params = new URLSearchParams();
+
+  if (place.label === "Din posisjon" || place.label === "Delt posisjon") {
+    params.set("pos", `${place.lat.toFixed(5)},${place.lon.toFixed(5)}`);
+  } else {
+    const city = place.detail?.split(",").pop()?.trim();
+    const raw =
+      city && !place.label.toLowerCase().includes(city.toLowerCase())
+        ? `${place.label} ${city}`
+        : place.label;
+    const placeSlug = toSlug(raw);
+    if (!placeSlug) return "/";
+    params.set("sted", placeSlug);
+  }
+
+  if (hazardId && hazardId !== "kvikkleire") {
+    params.set("lag", URL_SLUGS[hazardId]);
+  }
+  return `/?${params.toString()}`;
+}
 
 const ITEM_SLOTS: Record<HazardId, number> = {
   kvikkleire: 128,
@@ -77,12 +131,13 @@ function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
 
   return totalPx;
 }
-
 export function HazardCheck() {
   const [activeHazard, setActiveHazard] = useState<HazardId | null>("kvikkleire");
   const [selected, setSelected] = useState<SelectedPlace | null>(null);
   const [clearSignal, setClearSignal] = useState(0);
   const [locating, setLocating] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const initialLoadDone = useRef(false);
 
   const [wheelPos, setWheelPos] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -92,6 +147,70 @@ export function HazardCheck() {
     startPos: number;
     moved: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    if (initialLoadDone.current) return;
+    initialLoadDone.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const stedParam = params.get("sted")?.trim().toLowerCase();
+    const posParam = params.get("pos")?.trim();
+    const lagParam = params.get("lag")?.trim().toLowerCase();
+
+    if (lagParam && SLUG_TO_HAZARD[lagParam]) {
+      const hazardId = SLUG_TO_HAZARD[lagParam];
+      setActiveHazard(hazardId);
+      const idx = HAZARDS.findIndex((h) => h.id === hazardId);
+      if (idx >= 0) setWheelPos(idx);
+    }
+
+    if (posParam) {
+      const [latStr, lonStr] = posParam.split(",");
+      const lat = Number(latStr);
+      const lon = Number(lonStr);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        setSelected({
+          label: "Delt posisjon",
+          detail: `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° Ø`,
+          lat,
+          lon,
+        });
+        return;
+      }
+    }
+
+    if (!stedParam) return;
+    const addressQuery = stedParam.replace(/-/g, " ");
+
+    const url =
+      ["https:/", "ws.geonorge.no", "adresser", "v1", "sok"].join("/") +
+      `?sok=${encodeURIComponent(addressQuery)}&treffPerSide=1`;
+
+    fetch(url)
+      .then((res) => res.json())
+      .then((data) => {
+        const hit = data?.adresser?.[0];
+        if (!hit?.representasjonspunkt) return;
+        const label = hit.adressetekst || addressQuery;
+        const detail = [hit.postnummer, hit.poststed, hit.kommunenavn].filter(Boolean).join(" ");
+        setSelected({
+          label,
+          detail: detail || null,
+          lat: hit.representasjonspunkt.lat,
+          lon: hit.representasjonspunkt.lon,
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!initialLoadDone.current) return;
+    const nextUrl = buildPlaceSearch(selected, activeHazard);
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== nextUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [selected, activeHazard]);
 
   const layers: LayerState = {
     kvikkleire: activeHazard === "kvikkleire",
@@ -168,6 +287,18 @@ export function HazardCheck() {
     setClearSignal((n) => n + 1);
   };
 
+  const copyPlaceLink = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success("Lenke kopiert til utklippstavlen!");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Kunne ikke kopiere lenken.");
+    }
+  };
+
   const locate = () => {
     if (!("geolocation" in navigator)) {
       toast.error("Nettleseren din støtter ikke posisjon.");
@@ -191,7 +322,6 @@ export function HazardCheck() {
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   };
-
   const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
   return (
     <div className="relative flex min-h-dvh flex-col bg-background lg:grid lg:h-dvh lg:grid-cols-[minmax(400px,480px)_minmax(0,1fr)] lg:overflow-hidden">
@@ -225,26 +355,51 @@ export function HazardCheck() {
 
         <main className="order-4 space-y-4 px-4 pb-6 pt-4 lg:px-8 lg:pt-5">
           {selected && (
-            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-primary bg-card p-4 shadow-card">
-              <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Valgt adresse
-                </p>
-                <p className="truncate font-medium">{selected.label}</p>
-                {selected.detail && (
-                  <p className="truncate text-sm text-muted-foreground">{selected.detail}</p>
-                )}
+            <div className="rounded-lg border border-primary bg-card p-4 shadow-card">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Valgt adresse
+                  </p>
+                  <p className="truncate font-medium">{selected.label}</p>
+                  {selected.detail && (
+                    <p className="truncate text-sm text-muted-foreground">{selected.detail}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearSelected}
+                  aria-label="Fjern valgt adresse"
+                  title="Fjern valgt adresse"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={clearSelected}
-                aria-label="Fjern valgt adresse"
-                title="Fjern valgt adresse"
-                className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+                <span className="text-xs text-muted-foreground">
+                  Del kartet med denne plasseringen
+                </span>
+                <button
+                  type="button"
+                  onClick={copyPlaceLink}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="size-3.5 text-primary" aria-hidden="true" />
+                      <span>Kopiert!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="size-3.5" aria-hidden="true" />
+                      <span>Kopier lenke</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           )}
 
@@ -369,7 +524,22 @@ export function HazardCheck() {
 
         <ClientOnly fallback={<MapFallback />}>
           <Suspense fallback={<MapFallback />}>
-            <HazardMap layers={layers} selected={selected} />
+            <HazardMap
+              layers={layers}
+              selected={selected}
+              onMovePin={(lat, lon) =>
+                setSelected((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        detail: `${lat.toFixed(5)}° N, ${lon.toFixed(5)}° Ø`,
+                        lat,
+                        lon,
+                      }
+                    : null,
+                )
+              }
+            />
           </Suspense>
         </ClientOnly>
       </section>
