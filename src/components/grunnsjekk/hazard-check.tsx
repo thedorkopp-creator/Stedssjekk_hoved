@@ -1,5 +1,5 @@
 import { ClientOnly } from "@tanstack/react-router";
-import { Check, Copy, MapPin, X } from "lucide-react";
+import { Check, Copy, MapPin, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -31,6 +31,8 @@ const SHORT_LABELS: Record<HazardId, string> = {
   steinsprang: "Steinsprang",
   kulturminner: "Naturvern",
   terreng: "Terreng",
+  veitrafikkstoy: "Veistøy",
+  jernbanestoy: "Togstøy",
 };
 
 const URL_SLUGS: Record<HazardId, string> = {
@@ -40,6 +42,8 @@ const URL_SLUGS: Record<HazardId, string> = {
   steinsprang: "steinsprang",
   kulturminner: "naturvern",
   terreng: "terreng",
+  veitrafikkstoy: "veistoy",
+  jernbanestoy: "togstoy",
 };
 
 const SLUG_TO_HAZARD: Record<string, HazardId> = {
@@ -50,6 +54,10 @@ const SLUG_TO_HAZARD: Record<string, HazardId> = {
   naturvern: "kulturminner",
   kulturminner: "kulturminner",
   terreng: "terreng",
+  veistoy: "veitrafikkstoy",
+  veitrafikkstoy: "veitrafikkstoy",
+  togstoy: "jernbanestoy",
+  jernbanestoy: "jernbanestoy",
 };
 
 function toSlug(text: string): string {
@@ -59,7 +67,7 @@ function toSlug(text: string): string {
     .replace(/ø/g, "o")
     .replace(/å/g, "a")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
@@ -93,7 +101,19 @@ export function HazardCheck() {
   const [clearSignal, setClearSignal] = useState(0);
   const [locating, setLocating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showZoomHint, setShowZoomHint] = useState(false);
   const initialLoadDone = useRef(false);
+
+  const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
+
+  useEffect(() => {
+    setShowZoomHint(false);
+    if (!currentHazardInfo?.zoomHint) return;
+    const timer = window.setTimeout(() => {
+      setShowZoomHint(true);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [currentHazardInfo?.id, currentHazardInfo?.zoomHint]);
 
   useEffect(() => {
     if (initialLoadDone.current) return;
@@ -163,6 +183,8 @@ export function HazardCheck() {
     steinsprang: activeHazard === "steinsprang",
     kulturminner: activeHazard === "kulturminner",
     terreng: activeHazard === "terreng",
+    veitrafikkstoy: activeHazard === "veitrafikkstoy",
+    jernbanestoy: activeHazard === "jernbanestoy",
   };
 
   const toggleHazard = (id: HazardId) => {
@@ -210,7 +232,6 @@ export function HazardCheck() {
     );
   };
 
-  const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
   return (
     <div className="relative flex min-h-dvh flex-col bg-background lg:grid lg:h-dvh lg:grid-cols-[minmax(400px,480px)_minmax(0,1fr)] lg:overflow-hidden">
       <div className="contents lg:block lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-border">
@@ -305,8 +326,9 @@ export function HazardCheck() {
             <p>
               <span className="font-semibold text-foreground">Kilder:</span> Adressesøk,
               eiendomsgrenser og terrenghelning fra Kartverket. Kvikkleire, flom og steinsprang fra
-              NVE. Radon fra NGU. Naturvern fra Miljødirektoratet. Kartgrunnlag fra OpenStreetMap
-              via OpenFreeMap, flyfoto fra Esri.
+              NVE. Radon fra NGU. Naturvern fra Miljødirektoratet. Veitrafikkstøy fra Statens
+              vegvesen og jernbanestøy fra Bane NOR. Kartgrunnlag fra OpenStreetMap via
+              OpenFreeMap, flyfoto fra Esri.
             </p>
             <p className="mt-2">
               <span className="font-semibold text-foreground">Viktig:</span> Kartene er veiledende
@@ -335,17 +357,26 @@ export function HazardCheck() {
 
         <QuickGuideBox />
 
+        {showZoomHint && currentHazardInfo?.zoomHint && (
+          <div className="pointer-events-none absolute bottom-22 left-1/2 z-20 flex -translate-x-1/2 justify-center animate-in fade-in slide-in-from-bottom-1 duration-300 lg:hidden">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xs">
+              <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="whitespace-nowrap">{currentHazardInfo.zoomHint}</span>
+            </div>
+          </div>
+        )}
+
         <MobileLayerWheel
           activeHazard={activeHazard}
           shortLabels={SHORT_LABELS}
           onSelectHazard={(id) => setActiveHazard(id)}
         />
 
-        <div className="hidden lg:absolute lg:top-5 lg:left-4 lg:z-20 lg:flex">
+        <div className="hidden lg:absolute lg:top-5 lg:left-4 lg:z-20 lg:flex lg:flex-col lg:items-start lg:gap-2">
           <div
             role="group"
             aria-label="Velg kartlag"
-            className="inline-flex rounded-full border border-border bg-card p-1 shadow-lg"
+            className="inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-2xl border border-border bg-card p-1 shadow-lg"
           >
             {HAZARDS.map((hazard) => {
               const isActive = activeHazard === hazard.id;
@@ -354,9 +385,9 @@ export function HazardCheck() {
                   key={hazard.id}
                   type="button"
                   onClick={() => toggleHazard(hazard.id)}
-                  className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 ${
+                  className={`rounded-xl px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
                     isActive
-                      ? "scale-105 bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-foreground/80 hover:bg-secondary hover:text-foreground"
                   }`}
                 >
@@ -365,6 +396,13 @@ export function HazardCheck() {
               );
             })}
           </div>
+
+          {showZoomHint && currentHazardInfo?.zoomHint && (
+            <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xs animate-in fade-in slide-in-from-top-1 duration-300">
+              <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>{currentHazardInfo.zoomHint}</span>
+            </div>
+          )}
         </div>
 
         <ClientOnly fallback={<MapFallback />}>

@@ -200,17 +200,25 @@ export default function HazardMap({ layers, selected, onMovePin }: HazardMapProp
       });
 
       for (const hazard of HAZARDS) {
+        const isTerrain = hazard.id === "terreng";
+        const tileUrl = isTerrain
+          ? wmsTileUrl(hazard).replace("width=256&height=256", "width=512&height=512")
+          : wmsTileUrl(hazard);
+
         map.addSource(hazard.id, {
           type: "raster",
-          tiles: [wmsTileUrl(hazard)],
-          tileSize: 256,
+          tiles: [tileUrl],
+          tileSize: isTerrain ? 512 : 256,
         });
         map.addLayer({
           id: hazard.id,
           type: "raster",
           source: hazard.id,
           layout: { visibility: "none" },
-          paint: { "raster-opacity": 0.65 },
+          paint: {
+            "raster-opacity": 0.65,
+            "raster-fade-duration": 0,
+          },
         });
 
         if (hazard.autoDiscoverLayers) {

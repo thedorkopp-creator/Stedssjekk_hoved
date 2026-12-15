@@ -9,6 +9,8 @@ const ITEM_SLOTS: Record<HazardId, number> = {
   steinsprang: 148,
   kulturminner: 134,
   terreng: 114,
+  veitrafikkstoy: 114,
+  jernbanestoy: 114,
 };
 
 const TOTAL_ITEMS = HAZARDS.length;
@@ -41,8 +43,8 @@ function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
     const nextIdx = wrapIndex(currentIdx + dir, TOTAL_ITEMS);
     const currHazard = HAZARDS[currentIdx];
     const nextHazard = HAZARDS[nextIdx];
-    const currSlot = currHazard ? ITEM_SLOTS[currHazard.id] : 120;
-    const nextSlot = nextHazard ? ITEM_SLOTS[nextHazard.id] : 120;
+    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 116;
+    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 116;
     const stepDistance = (currSlot + nextSlot) / 2;
 
     totalPx += dir * step * stepDistance;
@@ -189,7 +191,7 @@ export function MobileLayerWheel({
                     : "text-foreground/75 hover:text-foreground"
                 }`}
               >
-                {shortLabels[hazard.id]}
+                {shortLabels[hazard.id] ?? hazard.title}
               </button>
             );
           })}

@@ -4,7 +4,9 @@ export type HazardId =
   | "radon"
   | "steinsprang"
   | "terreng"
-  | "kulturminner";
+  | "kulturminner"
+  | "veitrafikkstoy"
+  | "jernbanestoy";
 
 export type SwatchStyle =
   | "none"
@@ -23,7 +25,12 @@ export type SwatchStyle =
   | "kulturminner-lilla"
   | "terreng-gronn"
   | "terreng-gul"
-  | "terreng-rod";
+  | "terreng-rod"
+  | "stoy-gronn"
+  | "stoy-gul"
+  | "stoy-oransje"
+  | "stoy-rod"
+  | "stoy-lilla";
 
 export interface LegendItem {
   swatch: SwatchStyle;
@@ -36,6 +43,7 @@ export interface Hazard {
   title: string;
   source: string;
   summary: string;
+  zoomHint?: string;
   wmsUrl: string;
   wmsLayer: string;
   wmsStyle?: string;
@@ -246,10 +254,96 @@ export const HAZARDS: Hazard[] = [
     buyerAdvice:
       "Ligger en tomt eller fritidseiendom inne i eller rett inntil et verneområde (som naturreservat eller landskapsvernområde), gjelder strenge regler for bygging, tilbygg, brygge, veibygging og hogst. Sjekk alltid verneforskriften for området og reguleringsplanen i kommunen før du kjøper.",
   },
+  {
+    id: "veitrafikkstoy",
+    title: "Veitrafikkstøy",
+    source: "Statens vegvesen",
+    summary: "Beregnede støysoner langs europa-, riks- og fylkesveier",
+    zoomHint: "Zoom inn på kartet for å se støysonene",
+    wmsUrl: [
+      "https:/",
+      "www" + ".vegvesen.no",
+      "kart",
+      "ogc",
+      "norstoy_1_0",
+      "ows",
+    ].join("/"),
+    wmsLayer: "Strategiskstoykart_lden",
+    wmsVersion: "1.1.1",
+    autoDiscoverLayers: true,
+    legend: [
+      {
+        swatch: "none",
+        label: "Ingen farge",
+        text: "Utenfor kartlagt støysone fra vei.",
+      },
+      {
+        swatch: "stoy-gronn",
+        label: "Grønt felt",
+        text: "Under 55 dB døgnmiddel – utenfor gul og rød støysone.",
+      },
+      {
+        swatch: "stoy-gul",
+        label: "Gult felt",
+        text: "55–60 dB døgnmiddel (gul støysone) – merkbar trafikkstøy utendørs.",
+      },
+      {
+        swatch: "stoy-oransje",
+        label: "Oransje felt",
+        text: "60–65 dB døgnmiddel (gul støysone) – tydelig trafikkstøy utendørs.",
+      },
+      {
+        swatch: "stoy-rod",
+        label: "Rødt felt",
+        text: "65–70 dB døgnmiddel (rød støysone) – høy støybelastning.",
+      },
+      {
+        swatch: "stoy-lilla",
+        label: "Lilla felt",
+        text: "Over 70 dB døgnmiddel (rød støysone) – svært høy støybelastning tett på veien.",
+      },
+    ],
+    buyerAdvice:
+      "Støysonene er beregnet ut fra trafikkmengde, fartsgrense og terreng etter retningslinje T-1442. Gult og oransje felt (55–65 dB) utgjør gul støysone der uteplasser og soverom kan merke trafikkstøy, mens rødt og lilla felt (over 65 dB) utgjør rød støysone med høy støybelastning der ny boligbygging normalt ikke tillates uten spesielle avbøtende tiltak og stille side.",
+  },
+  {
+    id: "jernbanestoy",
+    title: "Jernbanestøy",
+    source: "Bane NOR",
+    summary: "Beregnede støysoner langs det norske jernbanenettet",
+    wmsUrl: [
+      "https:/",
+      "wms" + ".geonorge.no",
+      "skwms1",
+      "wms.stoysonerjernbanenett",
+    ].join("/"),
+    wmsLayer: "stoysonerjernbanenett",
+    wmsVersion: "1.1.1",
+    autoDiscoverLayers: true,
+    legend: [
+      {
+        swatch: "none",
+        label: "Ingen farge",
+        text: "Utenfor beregnet støysone fra jernbane (under 58 dB).",
+      },
+      {
+        swatch: "stoy-gul",
+        label: "Gult felt",
+        text: "Gul støysone (58–68 dB døgnmiddel) – merkbar støy ved togpasseringer.",
+      },
+      {
+        swatch: "stoy-rod",
+        label: "Rødt felt",
+        text: "Rød støysone (over 68 dB døgnmiddel) – høy støybelastning nær jernbanelinjen.",
+      },
+    ],
+    buyerAdvice:
+      "Jernbanestøy oppleves ofte som kraftige støypulser når godstog eller persontog passerer, selv om døgnmiddelverdien er innenfor grensene. Merk at kartlaget ikke viser støysoner der sporet går i tunnel, eller på strekninger med færre togavganger som ennå ikke er støykartlagt av Bane NOR. Sjekk om bygningen har lydisolerende vinduer, og vurder hvor utsatt uteoppholdsarealer og soverom er mot sporet.",
+  },
 ];
 
 export function wmsTileUrl(hazard: Hazard, overrideLayers?: string, overrideStyle?: string): string {
-  const version = hazard.wmsVersion ?? "1.3.0";
+  const version = hazard.wmsVersion ?? "1.1.1";
   const params = new URLSearchParams({
     service: "WMS",
     request: "GetMap",
@@ -271,7 +365,7 @@ export function wmsTileUrl(hazard: Hazard, overrideLayers?: string, overrideStyl
 
 export async function discoverWmsLayer(hazard: Hazard): Promise<{ layers: string; style: string }> {
   try {
-    const version = hazard.wmsVersion ?? "1.3.0";
+    const version = hazard.wmsVersion ?? "1.1.1";
     const res = await fetch(
       `${hazard.wmsUrl}?service=WMS&version=${version}&request=GetCapabilities`,
     );

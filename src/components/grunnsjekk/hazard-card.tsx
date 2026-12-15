@@ -85,6 +85,26 @@ const SWATCH_STYLES: Record<SwatchStyle, CSSProperties> = {
     backgroundColor: "rgba(239, 68, 68, 0.5)",
     borderColor: "rgb(220, 38, 38)",
   },
+  "stoy-gronn": {
+    backgroundColor: "rgba(74, 222, 128, 0.55)",
+    borderColor: "rgb(22, 163, 74)",
+  },
+  "stoy-gul": {
+    backgroundColor: "rgba(250, 204, 21, 0.65)",
+    borderColor: "rgb(202, 138, 4)",
+  },
+  "stoy-oransje": {
+    backgroundColor: "rgba(249, 115, 22, 0.65)",
+    borderColor: "rgb(234, 88, 12)",
+  },
+  "stoy-rod": {
+    backgroundColor: "rgba(239, 68, 68, 0.65)",
+    borderColor: "rgb(220, 38, 38)",
+  },
+  "stoy-lilla": {
+    backgroundColor: "rgba(168, 85, 247, 0.65)",
+    borderColor: "rgb(126, 34, 206)",
+  },
 };
 
 function LegendSwatch({ swatch }: { swatch: SwatchStyle }) {
