@@ -1,5 +1,5 @@
 import { ClientOnly } from "@tanstack/react-router";
-import { Check, ClipboardList, Copy, MapPin, X } from "lucide-react";
+import { Check, Copy, MapPin, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,6 +7,8 @@ import { AddressSearch } from "@/components/grunnsjekk/address-search";
 import { BrandMark } from "@/components/grunnsjekk/brand-mark";
 import { HazardCard } from "@/components/grunnsjekk/hazard-card";
 import HazardMap from "@/components/grunnsjekk/hazard-map";
+import { MobileLayerWheel } from "@/components/grunnsjekk/mobile-layer-wheel";
+import { QuickGuideBox } from "@/components/grunnsjekk/quick-guide-box";
 import {
   HAZARDS,
   type HazardId,
@@ -50,13 +52,6 @@ const SLUG_TO_HAZARD: Record<string, HazardId> = {
   terreng: "terreng",
 };
 
-const MAP_CHECKLIST = [
-  "Søk opp en adresse eller bruk «Min posisjon» for å plassere markøren.",
-  "Bytt mellom kartlagene øverst for å se om området ligger i markerte soner.",
-  "Slå på «Tomtegrenser» og zoom inn for å se hvordan soner treffer tomten.",
-  "Bruk «Flyfoto» og 3D-knappen til høyre for å vurdere terreng, elver og helning.",
-];
-
 function toSlug(text: string): string {
   return text
     .toLowerCase()
@@ -92,114 +87,13 @@ function buildPlaceSearch(place: SelectedPlace | null, hazardId: HazardId | null
   return `/?${params.toString()}`;
 }
 
-const ITEM_SLOTS: Record<HazardId, number> = {
-  kvikkleire: 128,
-  flom: 96,
-  radon: 106,
-  steinsprang: 148,
-  kulturminner: 134,
-  terreng: 114,
-};
-
-const TOTAL_ITEMS = HAZARDS.length;
-
-function wrapIndex(value: number, length: number): number {
-  return ((value % length) + length) % length;
-}
-
-function shortestSignedDelta(from: number, to: number, length: number): number {
-  let diff = (to - from) % length;
-  if (diff > length / 2) diff -= length;
-  if (diff < -length / 2) diff += length;
-  return diff;
-}
-
-function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
-  const safeWheelPos = Number.isFinite(wheelPos) ? wheelPos : 0;
-  const wrapped = wrapIndex(safeWheelPos, TOTAL_ITEMS);
-  const delta = shortestSignedDelta(wrapped, targetIndex, TOTAL_ITEMS);
-  if (Math.abs(delta) < 0.0001) return 0;
-
-  const dir = delta > 0 ? 1 : -1;
-  let remaining = Math.abs(delta);
-  let cursor = wrapped;
-  let totalPx = 0;
-
-  while (remaining > 0.0001) {
-    const step = Math.min(1, remaining);
-    const currentIdx = wrapIndex(Math.floor(cursor), TOTAL_ITEMS);
-    const nextIdx = wrapIndex(currentIdx + dir, TOTAL_ITEMS);
-    const currHazard = HAZARDS[currentIdx];
-    const nextHazard = HAZARDS[nextIdx];
-    const currSlot = currHazard ? ITEM_SLOTS[currHazard.id] : 120;
-    const nextSlot = nextHazard ? ITEM_SLOTS[nextHazard.id] : 120;
-    const stepDistance = (currSlot + nextSlot) / 2;
-
-    totalPx += dir * step * stepDistance;
-    cursor = wrapIndex(cursor + dir * step, TOTAL_ITEMS);
-    remaining -= step;
-  }
-
-  return totalPx;
-}
 export function HazardCheck() {
   const [activeHazard, setActiveHazard] = useState<HazardId | null>("kvikkleire");
   const [selected, setSelected] = useState<SelectedPlace | null>(null);
   const [clearSignal, setClearSignal] = useState(0);
   const [locating, setLocating] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [checklistOpen, setChecklistOpen] = useState(false);
-  const [buttonPopping, setButtonPopping] = useState(false);
-  const [boxOffset, setBoxOffset] = useState({ x: 0, y: 0 });
-  const [isDraggingBox, setIsDraggingBox] = useState(false);
-  const boxDragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-  } | null>(null);
-  const popTimerRef = useRef<number | null>(null);
-  const introTimerRef = useRef<number | null>(null);
   const initialLoadDone = useRef(false);
-
-  const [wheelPos, setWheelPos] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startPos: number;
-    moved: boolean;
-  } | null>(null);
-
-  const closeChecklistWithPop = () => {
-    if (introTimerRef.current) {
-      window.clearTimeout(introTimerRef.current);
-      introTimerRef.current = null;
-    }
-    setChecklistOpen(false);
-    setBoxOffset({ x: 0, y: 0 });
-    if (popTimerRef.current) {
-      window.clearTimeout(popTimerRef.current);
-    }
-    popTimerRef.current = window.setTimeout(() => {
-      setButtonPopping(true);
-      popTimerRef.current = window.setTimeout(() => {
-        setButtonPopping(false);
-      }, 360);
-    }, 240);
-  };
-
-  useEffect(() => {
-    introTimerRef.current = window.setTimeout(() => {
-      setChecklistOpen(true);
-    }, 3000);
-
-    return () => {
-      if (popTimerRef.current) window.clearTimeout(popTimerRef.current);
-      if (introTimerRef.current) window.clearTimeout(introTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     if (initialLoadDone.current) return;
@@ -211,10 +105,7 @@ export function HazardCheck() {
     const lagParam = params.get("lag")?.trim().toLowerCase();
 
     if (lagParam && SLUG_TO_HAZARD[lagParam]) {
-      const hazardId = SLUG_TO_HAZARD[lagParam];
-      setActiveHazard(hazardId);
-      const idx = HAZARDS.findIndex((h) => h.id === hazardId);
-      if (idx >= 0) setWheelPos(idx);
+      setActiveHazard(SLUG_TO_HAZARD[lagParam]);
     }
 
     if (posParam) {
@@ -274,96 +165,6 @@ export function HazardCheck() {
     terreng: activeHazard === "terreng",
   };
 
-  useEffect(() => {
-    const nearestIdx = wrapIndex(Math.round(wheelPos), TOTAL_ITEMS);
-    const hazard = HAZARDS[nearestIdx];
-    if (hazard && isDragging && activeHazard !== hazard.id) {
-      setActiveHazard(hazard.id);
-    }
-  }, [wheelPos, isDragging, activeHazard]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startPos: wheelPos,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    if (Math.abs(dx) > 4) {
-      drag.moved = true;
-      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }
-    }
-    setWheelPos(drag.startPos - dx / 128);
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    const wasMoved = drag.moved;
-    dragRef.current = null;
-    setIsDragging(false);
-
-    if (wasMoved) {
-      const snapped = Math.round(wheelPos);
-      setWheelPos(snapped);
-      const hazard = HAZARDS[wrapIndex(snapped, TOTAL_ITEMS)];
-      if (hazard) setActiveHazard(hazard.id);
-    }
-  };
-
-  const handleMobileSelect = (targetIndex: number) => {
-    const currentWrapped = wrapIndex(wheelPos, TOTAL_ITEMS);
-    const delta = shortestSignedDelta(currentWrapped, targetIndex, TOTAL_ITEMS);
-    setWheelPos((prev) => Math.round(prev + delta));
-    const hazard = HAZARDS[targetIndex];
-    if (hazard) setActiveHazard(hazard.id);
-  };
-
-  const handleBoxPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (window.innerWidth < 1024) return;
-    if ((e.target as HTMLElement).closest("button")) return;
-    boxDragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: boxOffset.x,
-      origY: boxOffset.y,
-    };
-    setIsDraggingBox(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const handleBoxPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = boxDragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    setBoxOffset({
-      x: drag.origX + (e.clientX - drag.startX),
-      y: drag.origY + (e.clientY - drag.startY),
-    });
-  };
-
-  const handleBoxPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = boxDragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    boxDragRef.current = null;
-    setIsDraggingBox(false);
-  };
-
   const toggleHazard = (id: HazardId) => {
     setActiveHazard((current) => (current === id ? null : id));
   };
@@ -410,7 +211,6 @@ export function HazardCheck() {
   };
 
   const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
-
   return (
     <div className="relative flex min-h-dvh flex-col bg-background lg:grid lg:h-dvh lg:grid-cols-[minmax(400px,480px)_minmax(0,1fr)] lg:overflow-hidden">
       <div className="contents lg:block lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-border">
@@ -499,6 +299,7 @@ export function HazardCheck() {
             </p>
           )}
         </main>
+
         <footer className="order-5 px-4 pb-8 lg:px-8">
           <div className="rounded-lg border border-border bg-secondary p-4 text-xs leading-relaxed text-muted-foreground">
             <p>
@@ -532,127 +333,13 @@ export function HazardCheck() {
           />
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (checklistOpen) {
-              closeChecklistWithPop();
-            } else {
-              setBoxOffset({ x: 0, y: 0 });
-              setChecklistOpen(true);
-            }
-          }}
-          aria-label="Vis eller skjul sjekkliste"
-          title="Sjekkliste for kartet"
-          style={{
-            transform: buttonPopping ? "translateY(-50%) scale(1.26)" : "translateY(-50%) scale(1)",
-            transition: "transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1)",
-          }}
-          className="absolute left-3 top-1/2 z-30 flex size-11 items-center justify-center rounded-xl border border-border bg-card shadow-lg outline-none hover:bg-secondary focus:outline-none focus-visible:outline-none"
-        >
-          <ClipboardList className="size-5 text-primary" aria-hidden="true" />
-        </button>
+        <QuickGuideBox />
 
-        <div
-          onPointerDown={handleBoxPointerDown}
-          onPointerMove={handleBoxPointerMove}
-          onPointerUp={handleBoxPointerUp}
-          onPointerCancel={handleBoxPointerUp}
-          style={{
-            transform: checklistOpen
-              ? `translate3d(calc(4.25rem + ${boxOffset.x}px), calc(-50% + ${boxOffset.y}px), 0) scale(1)`
-              : "translate3d(0.75rem, -50%, 0) scale(0.08)",
-            transition: isDraggingBox
-              ? "none"
-              : "transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease",
-          }}
-          className={`absolute left-0 top-1/2 z-30 w-[calc(100%-5.25rem)] max-w-[300px] origin-left select-none lg:cursor-grab active:lg:cursor-grabbing ${
-            checklistOpen ? "opacity-100" : "pointer-events-none opacity-0"
-          }`}
-        >
-          <div className="rounded-xl border border-border bg-card/95 p-3.5 shadow-xl backdrop-blur-md">
-            <div className="flex items-start justify-between gap-2 border-b border-border pb-2.5">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Hurtigguide
-                </p>
-                <h2 className="font-display text-sm font-semibold text-foreground">
-                  Slik sjekker du et område
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={closeChecklistWithPop}
-                aria-label="Lukk sjekkliste"
-                title="Lukk sjekkliste"
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus:outline-none"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <ul className="mt-2.5 space-y-2">
-              {MAP_CHECKLIST.map((point, idx) => (
-                <li key={idx} className="flex items-start gap-2 text-xs leading-snug text-foreground/90">
-                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
-                    {idx + 1}
-                  </span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="absolute bottom-6 left-1/2 z-20 w-[calc(100%-3rem)] max-w-[380px] -translate-x-1/2 lg:hidden">
-          <div className="overflow-hidden rounded-full border border-border bg-card shadow-lg">
-            <div
-              role="group"
-              aria-label="Velg kartlag"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={finishDrag}
-              onPointerCancel={finishDrag}
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)",
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)",
-              }}
-              className="relative h-13 w-full touch-pan-y select-none overflow-hidden"
-            >
-              {HAZARDS.map((hazard, index) => {
-                const delta = shortestSignedDelta(
-                  wrapIndex(wheelPos, TOTAL_ITEMS),
-                  index,
-                  TOTAL_ITEMS,
-                );
-                const x = getCircularOffsetPx(wheelPos, index);
-                const isCentered = Math.abs(delta) < 0.35;
-
-                return (
-                  <button
-                    key={hazard.id}
-                    type="button"
-                    onClick={() => handleMobileSelect(index)}
-                    style={{
-                      transform: `translate3d(calc(-50% + ${x}px), -50%, 0) scale(${isCentered ? 1.08 : 0.94})`,
-                      transition: isDragging
-                        ? "transform 80ms ease-out, background-color 150ms, color 150ms"
-                        : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, color 150ms",
-                    }}
-                    className={`absolute top-1/2 left-1/2 shrink-0 rounded-full px-4 py-1.5 text-base font-semibold whitespace-nowrap ${
-                      isCentered
-                        ? "z-10 bg-primary text-primary-foreground shadow-sm"
-                        : "text-foreground/75 hover:text-foreground"
-                    }`}
-                  >
-                    {SHORT_LABELS[hazard.id]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <MobileLayerWheel
+          activeHazard={activeHazard}
+          shortLabels={SHORT_LABELS}
+          onSelectHazard={(id) => setActiveHazard(id)}
+        />
 
         <div className="hidden lg:absolute lg:top-5 lg:left-4 lg:z-20 lg:flex">
           <div
