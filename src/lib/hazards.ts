@@ -203,6 +203,7 @@ export const HAZARDS: Hazard[] = [
     summary: "Helningsgrad i terrenget beregnet fra digital høydemodell",
     wmsUrl: ["https:/", "wms" + ".geonorge.no", "skwms1", "wms.hoyde-dtm"].join("/"),
     wmsLayer: "DTM:helning_grader",
+    wmsVersion: "1.1.1",
     legend: [
       {
         swatch: "terreng-gronn",

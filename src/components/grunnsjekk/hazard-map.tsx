@@ -222,7 +222,7 @@ export default function HazardMap({
       for (const hazard of HAZARDS) {
         const isTerrain = hazard.id === "terreng";
         const tileUrl = isTerrain
-          ? wmsTileUrl(hazard).replace("width=256&height=256", "width=512&height=512")
+          ? wmsTileUrl(hazard).replace(/width=256/gi, "width=512").replace(/height=256/gi, "height=512")
           : wmsTileUrl(hazard);
 
         map.addSource(hazard.id, {
@@ -239,6 +239,7 @@ export default function HazardMap({
             "raster-opacity": 0.65,
             "raster-opacity-transition": { duration: 600, delay: 0 },
             "raster-fade-duration": 0,
+            ...(isTerrain ? { "raster-resampling": "nearest" as const } : {}),
           },
         });
 
@@ -248,7 +249,14 @@ export default function HazardMap({
             if (!currentMap) return;
             const src = currentMap.getSource(hazard.id) as RasterTileSource | undefined;
             if (src) {
-              src.setTiles([wmsTileUrl(hazard, discoveredLayers, style)]);
+              const discoveredUrl = wmsTileUrl(hazard, discoveredLayers, style);
+              src.setTiles([
+                isTerrain
+                  ? discoveredUrl
+                      .replace(/width=256/gi, "width=512")
+                      .replace(/height=256/gi, "height=512")
+                  : discoveredUrl,
+              ]);
             }
           });
         }
