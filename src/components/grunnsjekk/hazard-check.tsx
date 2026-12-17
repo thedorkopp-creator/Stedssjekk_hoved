@@ -239,7 +239,7 @@ export function HazardCheck() {
     <div className="relative flex min-h-dvh flex-col bg-background lg:block lg:h-dvh lg:overflow-hidden">
       <div
         className={cn(
-          "contents lg:fixed lg:top-4 lg:bottom-4 lg:left-4 lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:border lg:shadow-2xl lg:backdrop-blur-xl lg:transition-colors lg:duration-200",
+          "contents lg:fixed lg:top-4 lg:bottom-4 lg:left-4 lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:border lg:shadow-2xl lg:backdrop-blur-xl lg:transition-colors lg:duration-600 lg:ease-in-out",
           isAerial
             ? "lg:border-white/80 lg:bg-white/80"
             : "lg:border-white/50 lg:bg-white/45",
@@ -247,7 +247,7 @@ export function HazardCheck() {
       >
         <div
           className={cn(
-            "relative z-20 order-1 rounded-b-3xl border-b px-4 py-3 text-center shadow-lg backdrop-blur-xl transition-colors duration-200 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-0 lg:shadow-none lg:backdrop-blur-none",
+            "relative z-20 order-1 rounded-b-3xl border-b px-4 py-3 text-center shadow-lg backdrop-blur-xl transition-colors duration-600 ease-in-out lg:rounded-none lg:border-0 lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-0 lg:shadow-none lg:backdrop-blur-none",
             isAerial
               ? "border-white/80 bg-white/80"
               : "border-white/50 bg-white/45",
@@ -286,7 +286,7 @@ export function HazardCheck() {
           {selected && (
             <div
               className={cn(
-                "rounded-2xl border p-4 shadow-card transition-colors duration-200",
+                "rounded-2xl border p-4 shadow-card transition-colors duration-600 ease-in-out",
                 isAerial
                   ? "border-primary/40 bg-white/75"
                   : "border-primary/35 bg-white/55",
@@ -351,7 +351,7 @@ export function HazardCheck() {
         <footer className="order-5 px-4 pb-8 lg:px-7 lg:pb-7">
           <div
             className={cn(
-              "rounded-2xl border p-4 text-xs leading-relaxed text-muted-foreground transition-colors duration-200",
+              "rounded-2xl border p-4 text-xs leading-relaxed text-muted-foreground transition-colors duration-600 ease-in-out",
               isAerial
                 ? "border-black/10 bg-white/65"
                 : "border-white/50 bg-white/45",
@@ -396,7 +396,7 @@ export function HazardCheck() {
           <div className="pointer-events-none absolute bottom-22 left-1/2 z-20 flex -translate-x-1/2 justify-center animate-in fade-in slide-in-from-bottom-1 duration-300 lg:hidden">
             <div
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-200",
+                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out",
                 isAerial
                   ? "border-white/80 bg-white/80"
                   : "border-white/50 bg-white/45",
@@ -420,7 +420,7 @@ export function HazardCheck() {
             role="group"
             aria-label="Velg kartlag"
             className={cn(
-              "inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-full border p-1 shadow-lg backdrop-blur-xl transition-colors duration-200",
+              "inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-full border p-1 shadow-lg backdrop-blur-xl transition-colors duration-600 ease-in-out",
               isAerial
                 ? "border-white/80 bg-white/80"
                 : "border-white/50 bg-white/45",
@@ -451,7 +451,7 @@ export function HazardCheck() {
           {showZoomHint && currentHazardInfo?.zoomHint && (
             <div
               className={cn(
-                "pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-200 animate-in fade-in slide-in-from-top-1 duration-300",
+                "pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out animate-in fade-in slide-in-from-top-1 duration-300",
                 isAerial
                   ? "border-white/80 bg-white/80"
                   : "border-white/50 bg-white/45",

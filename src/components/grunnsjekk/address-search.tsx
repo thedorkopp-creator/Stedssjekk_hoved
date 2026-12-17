@@ -81,7 +81,7 @@ export function AddressSearch({
     <div className="relative">
       <div
         className={cn(
-          "relative flex h-12 w-full items-center rounded-full border shadow-float backdrop-blur-xl transition-colors duration-200 focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/40 lg:border-border lg:bg-card lg:shadow-card",
+          "relative flex h-12 w-full items-center rounded-full border shadow-float backdrop-blur-xl transition-colors duration-600 ease-in-out focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/40 lg:border-border lg:bg-card lg:shadow-card",
           isAerial
             ? "border-white/80 bg-white/80 focus-within:bg-white/90"
             : "border-white/50 bg-white/45 focus-within:bg-white/75",
@@ -133,7 +133,7 @@ export function AddressSearch({
         role="listbox"
         aria-label="Adresseforslag"
         className={cn(
-          "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border text-popover-foreground shadow-float backdrop-blur-xl transition-colors duration-200 lg:border-border lg:bg-popover",
+          "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border text-popover-foreground shadow-float backdrop-blur-xl transition-colors duration-600 ease-in-out lg:border-border lg:bg-popover",
           isAerial ? "border-white/80 bg-white/90" : "border-white/60 bg-white/80",
           !showList && "hidden",
         )}

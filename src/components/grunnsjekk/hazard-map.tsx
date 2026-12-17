@@ -97,7 +97,7 @@ function MapButton({
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       onClick={onClick}
       className={cn(
-        "flex size-11 items-center justify-center border-b transition-colors last:border-b-0 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex size-11 items-center justify-center border-b transition-colors duration-600 ease-in-out last:border-b-0 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
         isAerial ? "border-white/70" : "border-white/50",
         pressed
           ? "bg-primary text-primary-foreground"
@@ -222,7 +222,7 @@ export default function HazardMap({
       for (const hazard of HAZARDS) {
         const isTerrain = hazard.id === "terreng";
         const tileUrl = isTerrain
-          ? wmsTileUrl(hazard).replace(/width=256/gi, "width=512").replace(/height=256/gi, "height=512")
+          ? wmsTileUrl(hazard).replace("width=256&height=256", "width=512&height=512")
           : wmsTileUrl(hazard);
 
         map.addSource(hazard.id, {
@@ -236,10 +236,9 @@ export default function HazardMap({
           source: hazard.id,
           layout: { visibility: "none" },
           paint: {
-            "raster-opacity": 0.65,
-            "raster-opacity-transition": { duration: 600, delay: 0 },
-            "raster-fade-duration": 0,
-            ...(isTerrain ? { "raster-resampling": "nearest" as const } : {}),
+            "raster-opacity": 0,
+            "raster-opacity-transition": { duration: 350, delay: 0 },
+            "raster-fade-duration": 250,
           },
         });
 
@@ -249,14 +248,7 @@ export default function HazardMap({
             if (!currentMap) return;
             const src = currentMap.getSource(hazard.id) as RasterTileSource | undefined;
             if (src) {
-              const discoveredUrl = wmsTileUrl(hazard, discoveredLayers, style);
-              src.setTiles([
-                isTerrain
-                  ? discoveredUrl
-                      .replace(/width=256/gi, "width=512")
-                      .replace(/height=256/gi, "height=512")
-                  : discoveredUrl,
-              ]);
+              src.setTiles([wmsTileUrl(hazard, discoveredLayers, style)]);
             }
           });
         }
@@ -292,10 +284,32 @@ export default function HazardMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+
+    const targetOpacity = isAerial ? 0.9 : 0.65;
+    const hideTimers: number[] = [];
+
     for (const hazard of HAZARDS) {
-      map.setLayoutProperty(hazard.id, "visibility", layers[hazard.id] ? "visible" : "none");
+      const isVisible = Boolean(layers[hazard.id]);
+      if (isVisible) {
+        map.setLayoutProperty(hazard.id, "visibility", "visible");
+        map.setPaintProperty(hazard.id, "raster-opacity", targetOpacity);
+      } else {
+        map.setPaintProperty(hazard.id, "raster-opacity", 0);
+        const timer = window.setTimeout(() => {
+          const currentMap = mapRef.current;
+          if (!currentMap) return;
+          currentMap.setLayoutProperty(hazard.id, "visibility", "none");
+        }, 360);
+        hideTimers.push(timer);
+      }
     }
-  }, [layers, ready]);
+
+    return () => {
+      for (const timer of hideTimers) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [layers, isAerial, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -311,11 +325,6 @@ export default function HazardMap({
     const map = mapRef.current;
     if (!map || !ready) return;
     map.setPaintProperty(AERIAL_LAYER, "raster-opacity", isAerial ? 1 : 0);
-
-    const opacity = isAerial ? 0.9 : 0.65;
-    for (const hazard of HAZARDS) {
-      map.setPaintProperty(hazard.id, "raster-opacity", opacity);
-    }
   }, [isAerial, ready]);
 
   useEffect(() => {
@@ -387,7 +396,7 @@ export default function HazardMap({
         onClick={() => setShowPropertyBorders((current) => !current)}
         title="Vis eller skjul eiendomsgrenser (synlig ved zoom inn)"
         className={cn(
-          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shadow-md backdrop-blur-xl transition-colors duration-200 sm:text-sm",
+          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out sm:text-sm",
           showPropertyBorders
             ? "border-primary bg-primary text-primary-foreground"
             : isAerial
@@ -401,7 +410,7 @@ export default function HazardMap({
 
       <div
         className={cn(
-          "inline-flex shrink-0 overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200",
+          "inline-flex shrink-0 overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out",
           isAerial ? "border-white/80 bg-white/80" : "border-white/50 bg-white/45",
         )}
       >
@@ -409,7 +418,7 @@ export default function HazardMap({
           type="button"
           onClick={() => onBasemapChange("kart")}
           className={cn(
-            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm",
+            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors duration-600 ease-in-out sm:text-sm",
             basemap === "kart"
               ? "bg-primary text-primary-foreground"
               : isAerial
@@ -423,7 +432,7 @@ export default function HazardMap({
           type="button"
           onClick={() => onBasemapChange("flyfoto")}
           className={cn(
-            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm",
+            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors duration-600 ease-in-out sm:text-sm",
             basemap === "flyfoto"
               ? "bg-primary text-primary-foreground"
               : isAerial
@@ -472,7 +481,7 @@ export default function HazardMap({
           title={mobileLayersOpen ? "Lukk kartvalg" : "Tomtegrenser og karttype"}
           onClick={() => setMobileLayersOpen((open) => !open)}
           className={cn(
-            "flex size-11 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+            "flex size-11 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
             mobileLayersOpen
               ? "border-primary bg-primary text-primary-foreground"
               : isAerial
@@ -490,7 +499,7 @@ export default function HazardMap({
 
       <div
         className={cn(
-          "absolute right-3 top-[232px] z-10 flex flex-col overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200 lg:top-[68px]",
+          "absolute right-3 top-[232px] z-10 flex flex-col overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out lg:top-[68px]",
           isAerial
             ? "border-white/80 bg-white/80"
             : "border-white/50 bg-white/45",

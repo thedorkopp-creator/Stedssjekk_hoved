@@ -126,7 +126,7 @@ export function QuickGuideBox({ isAerial = false }: QuickGuideBoxProps) {
         style={{
           transform: buttonPopping ? "scale(1.26)" : "scale(1)",
           transition:
-            "transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms, border-color 200ms",
+            "transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 600ms ease-in-out, border-color 600ms ease-in-out",
         }}
         className={cn(
           "absolute right-3 top-[120px] z-30 flex size-11 items-center justify-center rounded-full border shadow-lg backdrop-blur-xl outline-none focus:outline-none focus-visible:outline-none lg:top-[212px]",
@@ -146,8 +146,8 @@ export function QuickGuideBox({ isAerial = false }: QuickGuideBoxProps) {
         style={{
           transform: boxTransform,
           transition: isDraggingBox
-            ? "none"
-            : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease-out",
+            ? "background-color 600ms ease-in-out, border-color 600ms ease-in-out"
+            : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease-out, background-color 600ms ease-in-out, border-color 600ms ease-in-out",
           willChange: "transform, opacity",
         }}
         className={cn(

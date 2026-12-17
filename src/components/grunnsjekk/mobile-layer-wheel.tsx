@@ -154,7 +154,7 @@ export function MobileLayerWheel({
     <div className="absolute bottom-6 left-1/2 z-20 w-[calc(100%-3rem)] max-w-[380px] -translate-x-1/2 lg:hidden">
       <div
         className={cn(
-          "h-12 overflow-hidden rounded-full border shadow-lg backdrop-blur-xl transition-colors duration-200",
+          "h-12 overflow-hidden rounded-full border shadow-lg backdrop-blur-xl transition-colors duration-600 ease-in-out",
           isAerial
             ? "border-white/80 bg-white/80"
             : "border-white/50 bg-white/45",
