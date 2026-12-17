@@ -123,13 +123,13 @@ interface HazardCardProps {
 
 export function HazardCard({ hazard }: HazardCardProps) {
   return (
-    <article className="rounded-lg border border-border bg-card p-4 shadow-card">
+    <article className="rounded-2xl border border-border bg-card p-4 shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-lg font-semibold leading-snug">{hazard.title}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{hazard.summary}</p>
         </div>
-        <span className="shrink-0 rounded-md border border-border bg-secondary px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="shrink-0 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {hazard.source}
         </span>
       </div>
@@ -146,7 +146,7 @@ export function HazardCard({ hazard }: HazardCardProps) {
         ))}
       </ul>
 
-      <div className="mt-4 rounded-md border border-border bg-secondary px-3.5 py-3 text-sm leading-relaxed">
+      <div className="mt-4 rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm leading-relaxed">
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">Kort fortalt</p>
         <p className="mt-1 text-foreground">{hazard.buyerAdvice}</p>
       </div>

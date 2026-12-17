@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { HAZARDS, type HazardId } from "@/lib/hazards";
+import { cn } from "@/lib/utils";
 
 const ITEM_SLOTS: Record<HazardId, number> = {
   kvikkleire: 128,
@@ -59,12 +60,14 @@ interface MobileLayerWheelProps {
   activeHazard: HazardId | null;
   shortLabels: Record<HazardId, string>;
   onSelectHazard: (id: HazardId) => void;
+  isAerial?: boolean;
 }
 
 export function MobileLayerWheel({
   activeHazard,
   shortLabels,
   onSelectHazard,
+  isAerial = false,
 }: MobileLayerWheelProps) {
   const [wheelPos, setWheelPos] = useState(() => {
     const idx = HAZARDS.findIndex((h) => h.id === activeHazard);
@@ -149,7 +152,14 @@ export function MobileLayerWheel({
 
   return (
     <div className="absolute bottom-6 left-1/2 z-20 w-[calc(100%-3rem)] max-w-[380px] -translate-x-1/2 lg:hidden">
-      <div className="overflow-hidden rounded-full border border-border bg-card shadow-lg">
+      <div
+        className={cn(
+          "h-12 overflow-hidden rounded-full border shadow-lg backdrop-blur-xl transition-colors duration-200",
+          isAerial
+            ? "border-white/80 bg-white/80"
+            : "border-white/50 bg-white/45",
+        )}
+      >
         <div
           role="group"
           aria-label="Velg kartlag"
@@ -163,7 +173,7 @@ export function MobileLayerWheel({
             maskImage:
               "linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)",
           }}
-          className="relative h-13 w-full touch-pan-y select-none overflow-hidden"
+          className="relative size-full touch-pan-y select-none overflow-hidden"
         >
           {HAZARDS.map((hazard, index) => {
             const delta = shortestSignedDelta(
@@ -180,16 +190,19 @@ export function MobileLayerWheel({
                 type="button"
                 onClick={() => handleMobileSelect(index)}
                 style={{
-                  transform: `translate3d(calc(-50% + ${x}px), -50%, 0) scale(${isCentered ? 1.08 : 0.94})`,
+                  transform: `translate3d(calc(-50% + ${x}px), -50%, 0) scale(${isCentered ? 1.05 : 0.94})`,
                   transition: isDragging
                     ? "transform 80ms ease-out, background-color 150ms, color 150ms"
                     : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, color 150ms",
                 }}
-                className={`absolute top-1/2 left-1/2 shrink-0 rounded-full px-4 py-1.5 text-base font-semibold whitespace-nowrap ${
+                className={cn(
+                  "absolute top-1/2 left-1/2 shrink-0 rounded-full px-4 py-1 text-base font-semibold whitespace-nowrap",
                   isCentered
                     ? "z-10 bg-primary text-primary-foreground shadow-sm"
-                    : "text-foreground/75 hover:text-foreground"
-                }`}
+                    : isAerial
+                      ? "text-foreground/90 hover:text-foreground"
+                      : "text-foreground/80 hover:text-foreground",
+                )}
               >
                 {shortLabels[hazard.id] ?? hazard.title}
               </button>

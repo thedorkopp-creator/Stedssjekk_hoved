@@ -12,6 +12,7 @@ interface AddressSearchProps {
   onLocate: () => void;
   locating: boolean;
   clearSignal?: number;
+  isAerial?: boolean;
 }
 
 export function AddressSearch({
@@ -19,6 +20,7 @@ export function AddressSearch({
   onLocate,
   locating,
   clearSignal = 0,
+  isAerial = false,
 }: AddressSearchProps) {
   const [term, setTerm] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -77,41 +79,46 @@ export function AddressSearch({
 
   return (
     <div className="relative">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <div className="relative min-w-0">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            role="combobox"
-            aria-expanded={showList}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-label="Søk på sted eller adresse"
-            autoComplete="off"
-            enterKeyHint="search"
-            placeholder="Søk på sted eller adresse i hele Norge..."
-            value={term}
-            onChange={(event) => {
-              setTerm(event.target.value);
-              setActiveIndex(0);
-              setOpen(true);
-            }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => setOpen(false)}
-            onKeyDown={onKeyDown}
-            className="h-12 w-full rounded-md border border-border bg-card pl-11 pr-3 text-base shadow-float outline-hidden transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/40 lg:shadow-card"
-          />
-        </div>
+      <div
+        className={cn(
+          "relative flex h-12 w-full items-center rounded-full border shadow-float backdrop-blur-xl transition-colors duration-200 focus-within:border-primary focus-within:ring-3 focus-within:ring-ring/40 lg:border-border lg:bg-card lg:shadow-card",
+          isAerial
+            ? "border-white/80 bg-white/80 focus-within:bg-white/90"
+            : "border-white/50 bg-white/45 focus-within:bg-white/75",
+        )}
+      >
+        <Search
+          className="pointer-events-none ml-4 size-5 shrink-0 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          role="combobox"
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-label="Søk på sted eller adresse"
+          autoComplete="off"
+          enterKeyHint="search"
+          placeholder="Søk på sted eller adresse…"
+          value={term}
+          onChange={(event) => {
+            setTerm(event.target.value);
+            setActiveIndex(0);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent pl-3 pr-2 text-base outline-hidden placeholder:text-muted-foreground"
+        />
         <button
           type="button"
           onClick={onLocate}
           disabled={locating}
           aria-label="Finn nær meg"
           title="Finn nær meg"
-          className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary shadow-float transition-colors hover:bg-secondary focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60 lg:shadow-card"
+          className="mr-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/60 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40 disabled:opacity-60 lg:hover:bg-secondary"
         >
           {locating ? (
             <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
@@ -126,7 +133,8 @@ export function AddressSearch({
         role="listbox"
         aria-label="Adresseforslag"
         className={cn(
-          "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-float",
+          "absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border text-popover-foreground shadow-float backdrop-blur-xl transition-colors duration-200 lg:border-border lg:bg-popover",
+          isAerial ? "border-white/80 bg-white/90" : "border-white/60 bg-white/80",
           !showList && "hidden",
         )}
       >
@@ -143,8 +151,8 @@ export function AddressSearch({
               if (event.key === "Enter") choose(hit);
             }}
             className={cn(
-              "grid min-h-12 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-3.5 py-2 last:border-b-0",
-              index === activeIndex && "bg-secondary",
+              "grid min-h-12 cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-b border-black/5 px-4 py-2 last:border-b-0",
+              index === activeIndex && "bg-white/60",
             )}
           >
             <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -155,7 +163,7 @@ export function AddressSearch({
           </div>
         ))}
         {results.length === 0 && (
-          <p className="px-3.5 py-3 text-sm text-muted-foreground">
+          <p className="px-4 py-3 text-sm text-muted-foreground">
             {query.isError
               ? "Adressesøket svarer ikke akkurat nå. Prøv igjen om litt."
               : query.isFetching || debounced !== term.trim()

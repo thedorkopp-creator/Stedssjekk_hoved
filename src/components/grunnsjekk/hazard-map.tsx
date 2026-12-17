@@ -1,6 +1,6 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { Box, Grid2x2, Minus, Plus } from "lucide-react";
+import { Box, Grid2x2, Layers, Minus, Plus, X } from "lucide-react";
 import {
   AttributionControl,
   Map as MapLibreMap,
@@ -49,11 +49,13 @@ const PROPERTY_LAYER = "eiendomsgrenser";
 const BUILDINGS_LAYER = "bygninger-3d";
 const BUILDING_COLOR = "#dfe5e3";
 
-type Basemap = "kart" | "flyfoto";
+export type Basemap = "kart" | "flyfoto";
 
 interface HazardMapProps {
   layers: LayerState;
   selected: SelectedPlace | null;
+  basemap: Basemap;
+  onBasemapChange: (basemap: Basemap) => void;
   onMovePin?: (lat: number, lon: number) => void;
 }
 
@@ -78,11 +80,13 @@ function MapButton({
   label,
   onClick,
   pressed,
+  isAerial,
   children,
 }: {
   label: string;
   onClick: () => void;
   pressed?: boolean;
+  isAerial: boolean;
   children: ReactNode;
 }) {
   return (
@@ -93,10 +97,13 @@ function MapButton({
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       onClick={onClick}
       className={cn(
-        "flex size-11 items-center justify-center border-b border-border transition-colors last:border-b-0 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex size-11 items-center justify-center border-b transition-colors last:border-b-0 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+        isAerial ? "border-white/70" : "border-white/50",
         pressed
           ? "bg-primary text-primary-foreground"
-          : "bg-card text-foreground hover:bg-secondary",
+          : isAerial
+            ? "bg-transparent text-foreground hover:bg-white/60"
+            : "bg-transparent text-foreground hover:bg-white/45",
       )}
     >
       {children}
@@ -104,7 +111,13 @@ function MapButton({
   );
 }
 
-export default function HazardMap({ layers, selected, onMovePin }: HazardMapProps) {
+export default function HazardMap({
+  layers,
+  selected,
+  basemap,
+  onBasemapChange,
+  onMovePin,
+}: HazardMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -113,9 +126,11 @@ export default function HazardMap({ layers, selected, onMovePin }: HazardMapProp
   onMovePinRef.current = onMovePin;
   const skipNextFlyRef = useRef(false);
   const [ready, setReady] = useState(false);
-  const [basemap, setBasemap] = useState<Basemap>("kart");
   const [showPropertyBorders, setShowPropertyBorders] = useState(false);
   const [tilted, setTilted] = useState(false);
+  const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
+
+  const isAerial = basemap === "flyfoto";
 
   useEffect(() => {
     const container = containerRef.current;
@@ -259,6 +274,7 @@ export default function HazardMap({ layers, selected, onMovePin }: HazardMapProp
       map.remove();
     };
   }, []);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
@@ -280,14 +296,13 @@ export default function HazardMap({ layers, selected, onMovePin }: HazardMapProp
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const isAerial = basemap === "flyfoto";
     map.setLayoutProperty(AERIAL_LAYER, "visibility", isAerial ? "visible" : "none");
 
     const opacity = isAerial ? 0.9 : 0.65;
     for (const hazard of HAZARDS) {
       map.setPaintProperty(hazard.id, "raster-opacity", opacity);
     }
-  }, [basemap, ready]);
+  }, [isAerial, ready]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -350,65 +365,133 @@ export default function HazardMap({ layers, selected, onMovePin }: HazardMapProp
     }
   }, [selected, ready]);
 
+  const mapLayerButtons = (
+    <>
+      <button
+        type="button"
+        aria-pressed={showPropertyBorders}
+        onClick={() => setShowPropertyBorders((current) => !current)}
+        title="Vis eller skjul eiendomsgrenser (synlig ved zoom inn)"
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shadow-md backdrop-blur-xl transition-colors duration-200 sm:text-sm",
+          showPropertyBorders
+            ? "border-primary bg-primary text-primary-foreground"
+            : isAerial
+              ? "border-white/80 bg-white/80 text-foreground hover:bg-white/90"
+              : "border-white/50 bg-white/45 text-foreground hover:bg-white/65",
+        )}
+      >
+        <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>Tomtegrenser</span>
+      </button>
+
+      <div
+        className={cn(
+          "inline-flex shrink-0 overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200",
+          isAerial ? "border-white/80 bg-white/80" : "border-white/50 bg-white/45",
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => onBasemapChange("kart")}
+          className={cn(
+            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm",
+            basemap === "kart"
+              ? "bg-primary text-primary-foreground"
+              : isAerial
+                ? "bg-transparent text-foreground hover:bg-white/60"
+                : "bg-transparent text-foreground hover:bg-white/45",
+          )}
+        >
+          Kart
+        </button>
+        <button
+          type="button"
+          onClick={() => onBasemapChange("flyfoto")}
+          className={cn(
+            "rounded-full px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm",
+            basemap === "flyfoto"
+              ? "bg-primary text-primary-foreground"
+              : isAerial
+                ? "bg-transparent text-foreground hover:bg-white/60"
+                : "bg-transparent text-foreground hover:bg-white/45",
+          )}
+        >
+          Flyfoto
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div className="relative size-full [&_.maplibregl-ctrl-bottom-left]:bottom-1 [&_.maplibregl-ctrl-bottom-left]:left-1.5 [&_.maplibregl-ctrl-attrib]:m-0 [&_.maplibregl-ctrl-attrib]:rounded [&_.maplibregl-ctrl-attrib]:bg-background/85 [&_.maplibregl-ctrl-attrib]:px-1.5 [&_.maplibregl-ctrl-attrib]:py-0.5 [&_.maplibregl-ctrl-attrib]:text-[9.5px] [&_.maplibregl-ctrl-attrib]:leading-none [&_.maplibregl-ctrl-attrib]:whitespace-nowrap">
       <div ref={containerRef} className="size-full" />
 
-      <div className="absolute right-3 top-20 z-10 flex items-center gap-2 lg:top-5">
-        <button
-          type="button"
-          aria-pressed={showPropertyBorders}
-          onClick={() => setShowPropertyBorders((current) => !current)}
-          title="Vis eller skjul eiendomsgrenser (synlig ved zoom inn)"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold shadow-md transition-colors sm:text-sm",
-            showPropertyBorders
-              ? "bg-primary text-primary-foreground"
-              : "bg-card text-foreground hover:bg-secondary",
-          )}
-        >
-          <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>Tomtegrenser</span>
-        </button>
-
-        <div className="inline-flex overflow-hidden rounded-lg border border-border bg-card shadow-md">
-          <button
-            type="button"
-            onClick={() => setBasemap("kart")}
-            className={cn(
-              "px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm",
-              basemap === "kart"
-                ? "bg-primary text-primary-foreground"
-                : "bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            Kart
-          </button>
-          <button
-            type="button"
-            onClick={() => setBasemap("flyfoto")}
-            className={cn(
-              "border-l border-border px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm",
-              basemap === "flyfoto"
-                ? "bg-primary text-primary-foreground"
-                : "bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            Flyfoto
-          </button>
-        </div>
+      {/* Desktop: Alltid synlige knapper øverst til høyre */}
+      <div className="hidden lg:absolute lg:top-4 lg:right-3 lg:z-10 lg:flex lg:items-center lg:gap-2">
+        {mapLayerButtons}
       </div>
 
-      <div className="absolute right-3 top-34 z-10 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-md lg:top-18">
-        <MapButton label="Zoom inn" onClick={() => mapRef.current?.zoomIn()}>
+      {/* Mobil: Utvidbar kartlag-knapp rett under hurtigguide-knappen */}
+      <div className="absolute right-3 top-[176px] z-30 flex items-center justify-end gap-2 lg:hidden">
+        <div
+          aria-hidden={!mobileLayersOpen}
+          className={cn(
+            "overflow-hidden rounded-full py-1 transition-[max-width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            mobileLayersOpen ? "max-w-[340px] pl-1" : "pointer-events-none max-w-0",
+          )}
+        >
+          <div
+            className={cn(
+              "flex items-center gap-1.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              mobileLayersOpen ? "translate-x-0" : "translate-x-8",
+            )}
+          >
+            {mapLayerButtons}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={mobileLayersOpen}
+          aria-label={mobileLayersOpen ? "Lukk kartvalg" : "Vis tomtegrenser og karttype"}
+          title={mobileLayersOpen ? "Lukk kartvalg" : "Tomtegrenser og karttype"}
+          onClick={() => setMobileLayersOpen((open) => !open)}
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/50",
+            mobileLayersOpen
+              ? "border-primary bg-primary text-primary-foreground"
+              : isAerial
+                ? "border-white/80 bg-white/80 text-foreground hover:bg-white/90"
+                : "border-white/50 bg-white/45 text-foreground hover:bg-white/65",
+          )}
+        >
+          {mobileLayersOpen ? (
+            <X className="size-4" aria-hidden="true" />
+          ) : (
+            <Layers className="size-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      <div
+        className={cn(
+          "absolute right-3 top-[232px] z-10 flex flex-col overflow-hidden rounded-full border shadow-md backdrop-blur-xl transition-colors duration-200 lg:top-[68px]",
+          isAerial
+            ? "border-white/80 bg-white/80"
+            : "border-white/50 bg-white/45",
+        )}
+      >
+        <MapButton label="Zoom inn" isAerial={isAerial} onClick={() => mapRef.current?.zoomIn()}>
           <Plus className="size-4" aria-hidden="true" />
         </MapButton>
-        <MapButton label="Zoom ut" onClick={() => mapRef.current?.zoomOut()}>
+        <MapButton label="Zoom ut" isAerial={isAerial} onClick={() => mapRef.current?.zoomOut()}>
           <Minus className="size-4" aria-hidden="true" />
         </MapButton>
         <MapButton
           label={tilted ? "Flatt kart (2D)" : "Skråblikk med 3D-bygg"}
           pressed={tilted}
+          isAerial={isAerial}
           onClick={() => setTilted((current) => !current)}
         >
           <Box className="size-4" aria-hidden="true" />

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { AddressSearch } from "@/components/grunnsjekk/address-search";
 import { BrandMark } from "@/components/grunnsjekk/brand-mark";
 import { HazardCard } from "@/components/grunnsjekk/hazard-card";
-import HazardMap from "@/components/grunnsjekk/hazard-map";
+import HazardMap, { type Basemap } from "@/components/grunnsjekk/hazard-map";
 import { MobileLayerWheel } from "@/components/grunnsjekk/mobile-layer-wheel";
 import { QuickGuideBox } from "@/components/grunnsjekk/quick-guide-box";
 import {
@@ -15,6 +15,7 @@ import {
   type LayerState,
   type SelectedPlace,
 } from "@/lib/hazards";
+import { cn } from "@/lib/utils";
 
 function MapFallback() {
   return (
@@ -97,6 +98,7 @@ function buildPlaceSearch(place: SelectedPlace | null, hazardId: HazardId | null
 
 export function HazardCheck() {
   const [activeHazard, setActiveHazard] = useState<HazardId | null>("kvikkleire");
+  const [basemap, setBasemap] = useState<Basemap>("kart");
   const [selected, setSelected] = useState<SelectedPlace | null>(null);
   const [clearSignal, setClearSignal] = useState(0);
   const [locating, setLocating] = useState(false);
@@ -104,6 +106,7 @@ export function HazardCheck() {
   const [showZoomHint, setShowZoomHint] = useState(false);
   const initialLoadDone = useRef(false);
 
+  const isAerial = basemap === "flyfoto";
   const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
 
   useEffect(() => {
@@ -233,38 +236,62 @@ export function HazardCheck() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background lg:grid lg:h-dvh lg:grid-cols-[minmax(400px,480px)_minmax(0,1fr)] lg:overflow-hidden">
-      <div className="contents lg:block lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-border">
-        <header className="order-1 flex h-11 shrink-0 items-center gap-2 px-4 lg:h-auto lg:gap-2.5 lg:px-8 lg:pt-8">
-          <BrandMark className="size-7 lg:size-8" />
-          <span className="font-display text-lg font-semibold tracking-tight lg:text-xl">
-            Stedssjekk
-          </span>
-        </header>
+    <div className="relative flex min-h-dvh flex-col bg-background lg:block lg:h-dvh lg:overflow-hidden">
+      <div
+        className={cn(
+          "contents lg:fixed lg:top-4 lg:bottom-4 lg:left-4 lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:border lg:shadow-2xl lg:backdrop-blur-xl lg:transition-colors lg:duration-200",
+          isAerial
+            ? "lg:border-white/80 lg:bg-white/80"
+            : "lg:border-white/50 lg:bg-white/45",
+        )}
+      >
+        <div
+          className={cn(
+            "relative z-20 order-1 rounded-b-3xl border-b px-4 py-3 text-center shadow-lg backdrop-blur-xl transition-colors duration-200 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-7 lg:pt-7 lg:pb-0 lg:shadow-none lg:backdrop-blur-none",
+            isAerial
+              ? "border-white/80 bg-white/80"
+              : "border-white/50 bg-white/45",
+          )}
+        >
+          <header className="flex items-center justify-center gap-2 lg:gap-2.5">
+            <BrandMark className="size-7 lg:size-8" />
+            <span className="font-display text-lg font-semibold tracking-tight lg:text-xl">
+              Stedssjekk
+            </span>
+          </header>
 
-        <div className="order-2 px-4 pt-1 pb-2.5 lg:px-8 lg:pt-8 lg:pb-0">
-          <h1 className="font-display text-xl font-semibold leading-tight tracking-tight text-balance lg:text-4xl lg:leading-[1.15]">
-            Sjekk en adresse i Norge
-          </h1>
-          <p className="mt-1 truncate text-xs text-muted-foreground lg:mt-2.5 lg:whitespace-normal lg:text-base lg:leading-relaxed">
-            Velg kategori og søk opp en adresse eller et område.
-          </p>
+          <div className="pt-1.5 lg:pt-6">
+            <h1 className="font-display text-xl font-semibold leading-tight tracking-tight text-balance lg:text-3xl lg:leading-[1.15]">
+              Sjekk en adresse i Norge
+            </h1>
+            <p className="mt-1 truncate text-xs text-muted-foreground lg:mt-2 lg:whitespace-normal lg:text-sm lg:leading-relaxed">
+              Velg kategori og søk opp en adresse eller et område.
+            </p>
+          </div>
         </div>
 
-        <div className="hidden lg:block lg:px-8 lg:pt-6">
+        <div className="hidden lg:block lg:px-7 lg:pt-5">
           <AddressSearch
             clearSignal={clearSignal}
             locating={locating}
             onLocate={locate}
+            isAerial={isAerial}
             onSelect={(hit) => {
               setSelected({ label: hit.label, detail: hit.detail, lat: hit.lat, lon: hit.lon });
             }}
           />
         </div>
 
-        <main className="order-4 space-y-4 px-4 pb-6 pt-4 lg:px-8 lg:pt-5">
+        <main className="order-4 space-y-4 px-4 pb-6 pt-4 lg:px-7 lg:pt-5">
           {selected && (
-            <div className="rounded-lg border border-primary bg-card p-4 shadow-card">
+            <div
+              className={cn(
+                "rounded-2xl border p-4 shadow-card transition-colors duration-200",
+                isAerial
+                  ? "border-primary/40 bg-white/75"
+                  : "border-primary/35 bg-white/55",
+              )}
+            >
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 <MapPin className="size-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0">
@@ -281,20 +308,20 @@ export function HazardCheck() {
                   onClick={clearSelected}
                   aria-label="Fjern valgt adresse"
                   title="Fjern valgt adresse"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/10 pt-3">
                 <span className="text-xs text-muted-foreground">
                   Del kartet med denne plasseringen
                 </span>
                 <button
                   type="button"
                   onClick={copyPlaceLink}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/60 bg-white/65 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-white/85 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
                   {copied ? (
                     <>
@@ -315,14 +342,21 @@ export function HazardCheck() {
           {currentHazardInfo ? (
             <HazardCard hazard={currentHazardInfo} />
           ) : (
-            <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-black/15 bg-white/40 p-4 text-sm text-muted-foreground">
               Trykk på en av kategoriene på kartet for å se soner og forklaring.
             </p>
           )}
         </main>
 
-        <footer className="order-5 px-4 pb-8 lg:px-8">
-          <div className="rounded-lg border border-border bg-secondary p-4 text-xs leading-relaxed text-muted-foreground">
+        <footer className="order-5 px-4 pb-8 lg:px-7 lg:pb-7">
+          <div
+            className={cn(
+              "rounded-2xl border p-4 text-xs leading-relaxed text-muted-foreground transition-colors duration-200",
+              isAerial
+                ? "border-black/10 bg-white/65"
+                : "border-white/50 bg-white/45",
+            )}
+          >
             <p>
               <span className="font-semibold text-foreground">Kilder:</span> Adressesøk,
               eiendomsgrenser og terrenghelning fra Kartverket. Kvikkleire, flom og steinsprang fra
@@ -342,24 +376,32 @@ export function HazardCheck() {
 
       <section
         aria-label="Kart"
-        className="relative order-3 h-[560px] shrink-0 lg:order-none lg:h-dvh"
+        className="relative order-3 -mt-[106px] h-[668px] shrink-0 lg:order-none lg:mt-0 lg:h-dvh lg:w-full"
       >
-        <div className="absolute inset-x-3 top-3 z-20 lg:hidden">
+        <div className="absolute left-3 right-[66px] top-[118px] z-20 lg:hidden">
           <AddressSearch
             clearSignal={clearSignal}
             locating={locating}
             onLocate={locate}
+            isAerial={isAerial}
             onSelect={(hit) => {
               setSelected({ label: hit.label, detail: hit.detail, lat: hit.lat, lon: hit.lon });
             }}
           />
         </div>
 
-        <QuickGuideBox />
+        <QuickGuideBox isAerial={isAerial} />
 
         {showZoomHint && currentHazardInfo?.zoomHint && (
           <div className="pointer-events-none absolute bottom-22 left-1/2 z-20 flex -translate-x-1/2 justify-center animate-in fade-in slide-in-from-bottom-1 duration-300 lg:hidden">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xs">
+            <div
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-200",
+                isAerial
+                  ? "border-white/80 bg-white/80"
+                  : "border-white/50 bg-white/45",
+              )}
+            >
               <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span className="whitespace-nowrap">{currentHazardInfo.zoomHint}</span>
             </div>
@@ -369,14 +411,20 @@ export function HazardCheck() {
         <MobileLayerWheel
           activeHazard={activeHazard}
           shortLabels={SHORT_LABELS}
+          isAerial={isAerial}
           onSelectHazard={(id) => setActiveHazard(id)}
         />
 
-        <div className="hidden lg:absolute lg:top-5 lg:left-4 lg:z-20 lg:flex lg:flex-col lg:items-start lg:gap-2">
+        <div className="hidden lg:absolute lg:top-4 lg:left-[472px] lg:z-20 lg:flex lg:flex-col lg:items-start lg:gap-2">
           <div
             role="group"
             aria-label="Velg kartlag"
-            className="inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-2xl border border-border bg-card p-1 shadow-lg"
+            className={cn(
+              "inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-full border p-1 shadow-lg backdrop-blur-xl transition-colors duration-200",
+              isAerial
+                ? "border-white/80 bg-white/80"
+                : "border-white/50 bg-white/45",
+            )}
           >
             {HAZARDS.map((hazard) => {
               const isActive = activeHazard === hazard.id;
@@ -385,11 +433,14 @@ export function HazardCheck() {
                   key={hazard.id}
                   type="button"
                   onClick={() => toggleHazard(hazard.id)}
-                  className={`rounded-xl px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
+                  className={cn(
+                    "rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-foreground/80 hover:bg-secondary hover:text-foreground"
-                  }`}
+                      : isAerial
+                        ? "text-foreground/90 hover:bg-white/60 hover:text-foreground"
+                        : "text-foreground/85 hover:bg-white/45 hover:text-foreground",
+                  )}
                 >
                   {SHORT_LABELS[hazard.id]}
                 </button>
@@ -398,7 +449,14 @@ export function HazardCheck() {
           </div>
 
           {showZoomHint && currentHazardInfo?.zoomHint && (
-            <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xs animate-in fade-in slide-in-from-top-1 duration-300">
+            <div
+              className={cn(
+                "pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-200 animate-in fade-in slide-in-from-top-1 duration-300",
+                isAerial
+                  ? "border-white/80 bg-white/80"
+                  : "border-white/50 bg-white/45",
+              )}
+            >
               <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span>{currentHazardInfo.zoomHint}</span>
             </div>
@@ -409,6 +467,8 @@ export function HazardCheck() {
           <HazardMap
             layers={layers}
             selected={selected}
+            basemap={basemap}
+            onBasemapChange={setBasemap}
             onMovePin={(lat, lon) =>
               setSelected((prev) =>
                 prev
