@@ -211,7 +211,12 @@ export default function HazardMap({
         id: AERIAL_LAYER,
         type: "raster",
         source: AERIAL_LAYER,
-        layout: { visibility: "none" },
+        layout: { visibility: "visible" },
+        paint: {
+          "raster-opacity": 0,
+          "raster-opacity-transition": { duration: 600, delay: 0 },
+          "raster-fade-duration": 300,
+        },
       });
 
       for (const hazard of HAZARDS) {
@@ -232,6 +237,7 @@ export default function HazardMap({
           layout: { visibility: "none" },
           paint: {
             "raster-opacity": 0.65,
+            "raster-opacity-transition": { duration: 600, delay: 0 },
             "raster-fade-duration": 0,
           },
         });
@@ -296,7 +302,7 @@ export default function HazardMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    map.setLayoutProperty(AERIAL_LAYER, "visibility", isAerial ? "visible" : "none");
+    map.setPaintProperty(AERIAL_LAYER, "raster-opacity", isAerial ? 1 : 0);
 
     const opacity = isAerial ? 0.9 : 0.65;
     for (const hazard of HAZARDS) {
