@@ -215,6 +215,7 @@ export default function HazardMap({
   onMovePinRef.current = onMovePin;
   const skipNextFlyRef = useRef(false);
   const [ready, setReady] = useState(false);
+  const [mapRevealed, setMapRevealed] = useState(false);
   const [tilted, setTilted] = useState(false);
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
 
@@ -349,6 +350,12 @@ export default function HazardMap({
       });
 
       setReady(true);
+      map.once("idle", () => {
+        setMapRevealed(true);
+      });
+      window.setTimeout(() => {
+        setMapRevealed(true);
+      }, 900);
     });
     return () => {
       container.removeEventListener("wheel", handleCustomWheel, { capture: true });
@@ -357,6 +364,7 @@ export default function HazardMap({
       markerDraggableRef.current = null;
       mapRef.current = null;
       setReady(false);
+      setMapRevealed(false);
       map.remove();
     };
   }, []);
@@ -527,8 +535,14 @@ export default function HazardMap({
   );
 
   return (
-    <div className="relative size-full">
-      <div ref={containerRef} className="size-full" />
+    <div className="relative size-full bg-[#eef2f0]">
+      <div
+        ref={containerRef}
+        className={cn(
+          "size-full transition-opacity duration-700 ease-out",
+          mapRevealed ? "opacity-100" : "opacity-0",
+        )}
+      />
 
       {/* Desktop: Alltid synlige knapper øverst til høyre */}
       <div className="hidden lg:absolute lg:top-4 lg:right-3 lg:z-10 lg:flex lg:items-center lg:gap-2">
