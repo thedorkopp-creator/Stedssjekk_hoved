@@ -56,6 +56,8 @@ interface HazardMapProps {
   basemap: Basemap;
   onBasemapChange: (basemap: Basemap) => void;
   onMovePin?: (lat: number, lon: number) => void;
+  showPropertyBorders: boolean;
+  onTogglePropertyBorders: () => void;
 }
 
 function createPinElement(draggable: boolean): HTMLDivElement {
@@ -110,12 +112,100 @@ function MapButton({
   );
 }
 
+export function MapCreditsPill({
+  isAerial,
+  showPropertyBorders,
+  variant = "desktop",
+}: {
+  isAerial: boolean;
+  showPropertyBorders: boolean;
+  variant?: "desktop" | "mobile";
+}) {
+  const isMobile = variant === "mobile";
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-auto inline-flex max-w-full items-center overflow-hidden rounded-full border transition-colors duration-600 ease-in-out",
+        isMobile
+          ? cn(
+              "px-2.5 py-[1px] text-[9.5px] leading-tight text-foreground/35",
+              isAerial ? "border-black/10 bg-white/75" : "border-white/100 bg-white/60",
+            )
+          : cn(
+              "px-2.5 py-[1px] text-[9.5px] leading-tight text-foreground/70 shadow-xs backdrop-blur-md",
+              isAerial ? "border-white/50 bg-white/55" : "border-white/35 bg-white/35",
+            ),
+      )}
+    >
+      <span
+        aria-hidden={!showPropertyBorders}
+        className={cn(
+          "inline-flex items-center overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+          showPropertyBorders ? "max-w-[160px] opacity-100" : "max-w-0 opacity-0",
+        )}
+      >
+        <span>Eiendom © Kartverket</span>
+        <span className="mx-1.5 opacity-60">|</span>
+      </span>
+
+      <span
+        aria-hidden={!isAerial}
+        className={cn(
+          "inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+          isAerial ? "max-w-[140px] opacity-100" : "pointer-events-none max-w-0 opacity-0",
+        )}
+      >
+        Flyfoto © Esri, Maxar
+      </span>
+
+      <span
+        aria-hidden={isAerial}
+        className={cn(
+          "inline-block overflow-hidden truncate whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+          isAerial ? "pointer-events-none max-w-0 opacity-0" : "max-w-[340px] opacity-100",
+        )}
+      >
+        ©{" "}
+        <a
+          href="https://openfreemap.org"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:underline"
+        >
+          OpenFreeMap
+        </a>{" "}
+        ©{" "}
+        <a
+          href="https://www.openmaptiles.org/"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:underline"
+        >
+          OpenMapTiles
+        </a>{" "}
+        Data from{" "}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:underline"
+        >
+          OpenStreetMap
+        </a>
+      </span>
+    </div>
+  );
+}
+
 export default function HazardMap({
   layers,
   selected,
   basemap,
   onBasemapChange,
   onMovePin,
+  showPropertyBorders,
+  onTogglePropertyBorders,
 }: HazardMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -125,7 +215,6 @@ export default function HazardMap({
   onMovePinRef.current = onMovePin;
   const skipNextFlyRef = useRef(false);
   const [ready, setReady] = useState(false);
-  const [showPropertyBorders, setShowPropertyBorders] = useState(false);
   const [tilted, setTilted] = useState(false);
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
 
@@ -384,7 +473,7 @@ export default function HazardMap({
       <button
         type="button"
         aria-pressed={showPropertyBorders}
-        onClick={() => setShowPropertyBorders((current) => !current)}
+        onClick={onTogglePropertyBorders}
         title="Vis eller skjul eiendomsgrenser (synlig ved zoom inn)"
         className={cn(
           "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out sm:text-sm",
@@ -512,73 +601,13 @@ export default function HazardMap({
         </MapButton>
       </div>
 
-      {/* Kartkreditering: Myke 600ms overganger for både bredde, uttoning og bakgrunn */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-[3.5px] z-10 flex justify-center lg:inset-x-auto lg:bottom-4 lg:left-[472px] lg:justify-start">
-        <div
-          className={cn(
-            "pointer-events-auto inline-flex max-w-full items-center overflow-hidden rounded-full border px-2.5 py-[1px] text-[9.5px] leading-tight text-foreground/70 shadow-xs backdrop-blur-md transition-colors duration-600 ease-in-out",
-            isAerial
-              ? "border-white/50 bg-white/55"
-              : "border-white/35 bg-white/35",
-          )}
-        >
-          <span
-            aria-hidden={!showPropertyBorders}
-            className={cn(
-              "inline-flex items-center overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
-              showPropertyBorders ? "max-w-[160px] opacity-100" : "max-w-0 opacity-0",
-            )}
-          >
-            <span>Eiendom © Kartverket</span>
-            <span className="mx-1.5 opacity-60">|</span>
-          </span>
-
-          <span
-            aria-hidden={!isAerial}
-            className={cn(
-              "inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
-              isAerial ? "max-w-[140px] opacity-100" : "pointer-events-none max-w-0 opacity-0",
-            )}
-          >
-            Flyfoto © Esri, Maxar
-          </span>
-
-          <span
-            aria-hidden={isAerial}
-            className={cn(
-              "inline-block overflow-hidden truncate whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
-              isAerial ? "pointer-events-none max-w-0 opacity-0" : "max-w-[340px] opacity-100",
-            )}
-          >
-            ©{" "}
-            <a
-              href="https://openfreemap.org"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:underline"
-            >
-              OpenFreeMap
-            </a>{" "}
-            ©{" "}
-            <a
-              href="https://www.openmaptiles.org/"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:underline"
-            >
-              OpenMapTiles
-            </a>{" "}
-            Data from{" "}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:underline"
-            >
-              OpenStreetMap
-            </a>
-          </span>
-        </div>
+      {/* Desktop kartkreditering (på mobil vises den øverst på det frostede infokortet) */}
+      <div className="pointer-events-none hidden lg:absolute lg:bottom-4 lg:left-[472px] lg:z-10 lg:flex lg:justify-start">
+        <MapCreditsPill
+          isAerial={isAerial}
+          showPropertyBorders={showPropertyBorders}
+          variant="desktop"
+        />
       </div>
     </div>
   );
