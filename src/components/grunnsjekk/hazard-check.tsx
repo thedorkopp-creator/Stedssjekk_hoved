@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 function MapFallback() {
   return (
-    <div className="flex size-full items-center justify-center bg-secondary text-sm text-muted-foreground">
+    <div className="flex size-full items-center justify-center bg-[#eef2f0] text-sm text-muted-foreground">
       Laster kart…
     </div>
   );
@@ -105,10 +105,18 @@ export function HazardCheck() {
   const [locating, setLocating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showZoomHint, setShowZoomHint] = useState(false);
+  const [pageMounted, setPageMounted] = useState(false);
   const initialLoadDone = useRef(false);
 
   const isAerial = basemap === "flyfoto";
   const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
+
+  useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setPageMounted(true);
+    }, 1200);
+    return () => window.clearTimeout(fallbackTimer);
+  }, []);
 
   useEffect(() => {
     setShowZoomHint(false);
@@ -237,7 +245,12 @@ export function HazardCheck() {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background lg:block lg:h-dvh lg:overflow-hidden">
+    <div
+      className={cn(
+        "relative flex min-h-dvh flex-col bg-[#eef2f0] transition-opacity duration-600 ease-out lg:block lg:h-dvh lg:overflow-hidden",
+        pageMounted ? "opacity-100" : "opacity-0",
+      )}
+    >
       <div
         className={cn(
           "contents lg:fixed lg:top-4 lg:bottom-4 lg:left-4 lg:z-30 lg:block lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:border lg:shadow-2xl lg:backdrop-blur-xl lg:transition-colors lg:duration-600 lg:ease-in-out",
@@ -492,6 +505,7 @@ export function HazardCheck() {
             onBasemapChange={setBasemap}
             showPropertyBorders={showPropertyBorders}
             onTogglePropertyBorders={() => setShowPropertyBorders((current) => !current)}
+            onMapReady={() => setPageMounted(true)}
             onMovePin={(lat, lon) =>
               setSelected((prev) =>
                 prev
