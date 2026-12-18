@@ -2,7 +2,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import { Box, Grid2x2, Layers, Minus, Plus, X } from "lucide-react";
 import {
-  AttributionControl,
   Map as MapLibreMap,
   Marker,
   setWorkerUrl,
@@ -146,13 +145,6 @@ export default function HazardMap({
       attributionControl: false,
     });
 
-    map.addControl(
-      new AttributionControl({
-        compact: false,
-        customAttribution: "Eiendom © Kartverket",
-      }),
-      "bottom-left",
-    );
     mapRef.current = map;
 
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -205,7 +197,6 @@ export default function HazardMap({
         tiles: [AERIAL_TILES],
         tileSize: 256,
         maxzoom: 19,
-        attribution: "Flyfoto © Esri, Maxar",
       });
       map.addLayer({
         id: AERIAL_LAYER,
@@ -447,7 +438,7 @@ export default function HazardMap({
   );
 
   return (
-    <div className="relative size-full [&_.maplibregl-ctrl-bottom-left]:bottom-1 [&_.maplibregl-ctrl-bottom-left]:left-1.5 [&_.maplibregl-ctrl-attrib]:m-0 [&_.maplibregl-ctrl-attrib]:rounded [&_.maplibregl-ctrl-attrib]:bg-background/85 [&_.maplibregl-ctrl-attrib]:px-1.5 [&_.maplibregl-ctrl-attrib]:py-0.5 [&_.maplibregl-ctrl-attrib]:text-[9.5px] [&_.maplibregl-ctrl-attrib]:leading-none [&_.maplibregl-ctrl-attrib]:whitespace-nowrap">
+    <div className="relative size-full">
       <div ref={containerRef} className="size-full" />
 
       {/* Desktop: Alltid synlige knapper øverst til høyre */}
@@ -519,6 +510,75 @@ export default function HazardMap({
         >
           <Box className="size-4" aria-hidden="true" />
         </MapButton>
+      </div>
+
+      {/* Kartkreditering: Myke 600ms overganger for både bredde, uttoning og bakgrunn */}
+      <div className="pointer-events-none absolute inset-x-2 bottom-[3.5px] z-10 flex justify-center lg:inset-x-auto lg:bottom-4 lg:left-[472px] lg:justify-start">
+        <div
+          className={cn(
+            "pointer-events-auto inline-flex max-w-full items-center overflow-hidden rounded-full border px-2.5 py-[1px] text-[9.5px] leading-tight text-foreground/70 shadow-xs backdrop-blur-md transition-colors duration-600 ease-in-out",
+            isAerial
+              ? "border-white/50 bg-white/55"
+              : "border-white/35 bg-white/35",
+          )}
+        >
+          <span
+            aria-hidden={!showPropertyBorders}
+            className={cn(
+              "inline-flex items-center overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+              showPropertyBorders ? "max-w-[160px] opacity-100" : "max-w-0 opacity-0",
+            )}
+          >
+            <span>Eiendom © Kartverket</span>
+            <span className="mx-1.5 opacity-60">|</span>
+          </span>
+
+          <span
+            aria-hidden={!isAerial}
+            className={cn(
+              "inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+              isAerial ? "max-w-[140px] opacity-100" : "pointer-events-none max-w-0 opacity-0",
+            )}
+          >
+            Flyfoto © Esri, Maxar
+          </span>
+
+          <span
+            aria-hidden={isAerial}
+            className={cn(
+              "inline-block overflow-hidden truncate whitespace-nowrap transition-[max-width,opacity] duration-600 ease-in-out",
+              isAerial ? "pointer-events-none max-w-0 opacity-0" : "max-w-[340px] opacity-100",
+            )}
+          >
+            ©{" "}
+            <a
+              href="https://openfreemap.org"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              OpenFreeMap
+            </a>{" "}
+            ©{" "}
+            <a
+              href="https://www.openmaptiles.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              OpenMapTiles
+            </a>{" "}
+            Data from{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              OpenStreetMap
+            </a>
+          </span>
+        </div>
       </div>
     </div>
   );
