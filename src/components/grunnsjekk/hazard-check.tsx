@@ -98,14 +98,14 @@ function buildPlaceSearch(place: SelectedPlace | null, hazardId: HazardId | null
     params.set("sted", placeSlug);
   }
 
-  if (hazardId && hazardId !== "kvikkleire") {
+  if (hazardId && hazardId !== "flom") {
     params.set("lag", URL_SLUGS[hazardId]);
   }
   return `/?${params.toString()}`;
 }
 
 export function HazardCheck() {
-  const [activeHazard, setActiveHazard] = useState<HazardId | null>("kvikkleire");
+  const [activeHazard, setActiveHazard] = useState<HazardId | null>("flom");
   const [basemap, setBasemap] = useState<Basemap>("kart");
   const [showPropertyBorders, setShowPropertyBorders] = useState(false);
   const [selected, setSelected] = useState<SelectedPlace | null>(null);

@@ -10,33 +10,26 @@ const SWATCH_STYLES: Record<SwatchStyle, CSSProperties> = {
     borderStyle: "dashed",
   },
   "kvikkleire-gra": {
-    backgroundColor: "rgba(100, 116, 139, 0.25)",
-    backgroundImage:
-      "repeating-linear-gradient(45deg, rgba(100, 116, 139, 0.45) 0 2px, transparent 2px 6px)",
+    backgroundColor: "rgba(148, 163, 184, 0.55)",
     borderColor: "rgb(100, 116, 139)",
   },
   "kvikkleire-gronn": {
-    backgroundColor: "rgba(34, 197, 94, 0.3)",
-    backgroundImage:
-      "repeating-linear-gradient(45deg, rgba(22, 163, 74, 0.5) 0 2px, transparent 2px 6px)",
+    backgroundColor: "rgba(74, 222, 128, 0.6)",
     borderColor: "rgb(22, 163, 74)",
   },
   "kvikkleire-gul": {
-    backgroundColor: "rgba(250, 204, 21, 0.45)",
-    backgroundImage:
-      "repeating-linear-gradient(45deg, rgba(234, 179, 8, 0.55) 0 2px, transparent 2px 6px)",
+    backgroundColor: "rgba(250, 204, 21, 0.7)",
     borderColor: "rgb(202, 138, 4)",
   },
   "kvikkleire-rod": {
-    backgroundColor: "rgba(239, 68, 68, 0.4)",
-    backgroundImage:
-      "repeating-linear-gradient(45deg, rgba(220, 38, 38, 0.55) 0 2px, transparent 2px 6px)",
+    backgroundColor: "rgba(239, 68, 68, 0.65)",
     borderColor: "rgb(220, 38, 38)",
   },
   "flom-lilla": {
-    backgroundColor: "rgba(139, 92, 246, 0.32)",
-    backgroundImage:
-      "repeating-linear-gradient(-45deg, rgba(109, 40, 217, 0.55) 0 2px, transparent 2px 6px)",
+    backgroundColor: "rgba(139, 92, 246, 0.2)",
+    backgroundImage: "radial-gradient(rgb(109, 40, 217) 1.25px, transparent 1.25px)",
+    backgroundSize: "4px 4px",
+    backgroundPosition: "1px 1px",
     borderColor: "rgb(109, 40, 217)",
   },
   "radon-gul": {
@@ -56,11 +49,17 @@ const SWATCH_STYLES: Record<SwatchStyle, CSSProperties> = {
     borderColor: "rgb(126, 34, 206)",
   },
   "steinsprang-gul": {
-    backgroundColor: "rgba(148, 163, 184, 0.38)",
+    backgroundColor: "rgba(148, 163, 184, 0.22)",
+    backgroundImage: "radial-gradient(rgb(100, 116, 139) 1.2px, transparent 1.2px)",
+    backgroundSize: "4px 4px",
+    backgroundPosition: "1px 1px",
     borderColor: "rgb(100, 116, 139)",
   },
   "steinsprang-oransje": {
-    backgroundColor: "rgba(71, 85, 105, 0.55)",
+    backgroundColor: "rgba(71, 85, 105, 0.36)",
+    backgroundImage: "radial-gradient(rgb(51, 65, 85) 1.25px, transparent 1.25px)",
+    backgroundSize: "4px 4px",
+    backgroundPosition: "1px 1px",
     borderColor: "rgb(51, 65, 85)",
   },
   "kulturminner-rod": {

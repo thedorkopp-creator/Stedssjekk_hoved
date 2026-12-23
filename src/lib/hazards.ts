@@ -368,7 +368,7 @@ export const HAZARDS: Hazard[] = [
       },
       {
         swatch: "forurensning-gra",
-        label: "Mørkegrått felt / prikk",
+        label: "Mørkegrått felt",
         text: "Registrert lokalitet uten tilstandsklasse (mistanke om forurensning, eldre registrering eller ikke ferdig undersøkt).",
       },
       {
