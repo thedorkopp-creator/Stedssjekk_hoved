@@ -5,16 +5,16 @@ import { HAZARDS, type HazardId } from "@/lib/hazards";
 import { cn } from "@/lib/utils";
 
 const ITEM_SLOTS: Record<HazardId, number> = {
-  kvikkleire: 124,
-  flom: 92,
-  radon: 102,
-  steinsprang: 142,
-  terreng: 110,
-  kulturminner: 128,
-  kulturminner_ra: 148,
-  grunnforurensning: 148,
-  veitrafikkstoy: 110,
-  jernbanestoy: 110,
+  kvikkleire: 108,
+  flom: 76,
+  radon: 86,
+  steinsprang: 124,
+  terreng: 94,
+  kulturminner: 112,
+  kulturminner_ra: 130,
+  grunnforurensning: 130,
+  veitrafikkstoy: 94,
+  jernbanestoy: 94,
 };
 
 const TOTAL_ITEMS = HAZARDS.length;
@@ -47,8 +47,8 @@ function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
     const nextIdx = wrapIndex(currentIdx + dir, TOTAL_ITEMS);
     const currHazard = HAZARDS[currentIdx];
     const nextHazard = HAZARDS[nextIdx];
-    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 120;
-    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 120;
+    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 104;
+    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 104;
     const stepDistance = (currSlot + nextSlot) / 2;
 
     totalPx += dir * step * stepDistance;
@@ -159,7 +159,7 @@ export function DesktopLayerWheel({
                   "transform 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, color 150ms",
               }}
               className={cn(
-                "absolute top-1/2 left-1/2 shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap",
+                "absolute top-1/2 left-1/2 shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap",
                 isCentered
                   ? "z-10 bg-primary text-primary-foreground shadow-sm"
                   : isAerial

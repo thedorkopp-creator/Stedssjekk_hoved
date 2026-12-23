@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { HAZARDS, type HazardId } from "@/lib/hazards";
 import { cn } from "@/lib/utils";
 
 const ITEM_SLOTS: Record<HazardId, number> = {
-  kvikkleire: 128,
-  flom: 96,
-  radon: 106,
-  steinsprang: 148,
-  terreng: 114,
-  kulturminner: 134,
-  kulturminner_ra: 156,
-  grunnforurensning: 156,
-  veitrafikkstoy: 114,
-  jernbanestoy: 114,
+  kvikkleire: 112,
+  flom: 80,
+  radon: 90,
+  steinsprang: 130,
+  terreng: 98,
+  kulturminner: 116,
+  kulturminner_ra: 138,
+  grunnforurensning: 138,
+  veitrafikkstoy: 98,
+  jernbanestoy: 98,
 };
 
 const TOTAL_ITEMS = HAZARDS.length;
@@ -46,8 +46,8 @@ function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
     const nextIdx = wrapIndex(currentIdx + dir, TOTAL_ITEMS);
     const currHazard = HAZARDS[currentIdx];
     const nextHazard = HAZARDS[nextIdx];
-    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 120;
-    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 120;
+    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 108;
+    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 108;
     const stepDistance = (currSlot + nextSlot) / 2;
 
     totalPx += dir * step * stepDistance;
@@ -75,16 +75,9 @@ export function MobileLayerWheel({
     const idx = HAZARDS.findIndex((h) => h.id === activeHazard);
     return idx >= 0 ? idx : 0;
   });
-  const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startPos: number;
-    moved: boolean;
-  } | null>(null);
 
   useEffect(() => {
-    if (isDragging || !activeHazard) return;
+    if (!activeHazard) return;
     const targetIdx = HAZARDS.findIndex((h) => h.id === activeHazard);
     if (targetIdx < 0) return;
 
@@ -93,56 +86,7 @@ export function MobileLayerWheel({
       const delta = shortestSignedDelta(currentWrapped, targetIdx, TOTAL_ITEMS);
       return Math.abs(delta) < 0.01 ? prev : Math.round(prev + delta);
     });
-  }, [activeHazard, isDragging]);
-
-  useEffect(() => {
-    const nearestIdx = wrapIndex(Math.round(wheelPos), TOTAL_ITEMS);
-    const hazard = HAZARDS[nearestIdx];
-    if (hazard && isDragging && activeHazard !== hazard.id) {
-      onSelectHazard(hazard.id);
-    }
-  }, [wheelPos, isDragging, activeHazard, onSelectHazard]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startPos: wheelPos,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    if (Math.abs(dx) > 4) {
-      drag.moved = true;
-      if (!e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }
-    }
-    setWheelPos(drag.startPos - dx / 128);
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== e.pointerId) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    const wasMoved = drag.moved;
-    dragRef.current = null;
-    setIsDragging(false);
-
-    if (wasMoved) {
-      const snapped = Math.round(wheelPos);
-      setWheelPos(snapped);
-      const hazard = HAZARDS[wrapIndex(snapped, TOTAL_ITEMS)];
-      if (hazard) onSelectHazard(hazard.id);
-    }
-  };
+  }, [activeHazard]);
 
   const handleMobileSelect = (targetIndex: number) => {
     const currentWrapped = wrapIndex(wheelPos, TOTAL_ITEMS);
@@ -165,17 +109,13 @@ export function MobileLayerWheel({
         <div
           role="group"
           aria-label="Velg kartlag"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={finishDrag}
-          onPointerCancel={finishDrag}
           style={{
             WebkitMaskImage:
               "linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)",
             maskImage:
               "linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%)",
           }}
-          className="relative size-full touch-pan-y select-none overflow-hidden"
+          className="relative size-full select-none overflow-hidden"
         >
           {HAZARDS.map((hazard, index) => {
             const delta = shortestSignedDelta(
@@ -184,7 +124,7 @@ export function MobileLayerWheel({
               TOTAL_ITEMS,
             );
             const x = getCircularOffsetPx(wheelPos, index);
-            const isCentered = Math.abs(delta) < 0.35;
+            const isCentered = Math.abs(delta) < 0.35 && activeHazard === hazard.id;
 
             return (
               <button
@@ -193,12 +133,11 @@ export function MobileLayerWheel({
                 onClick={() => handleMobileSelect(index)}
                 style={{
                   transform: `translate3d(calc(-50% + ${x}px), -50%, 0) scale(${isCentered ? 1.05 : 0.94})`,
-                  transition: isDragging
-                    ? "transform 80ms ease-out, background-color 150ms, color 150ms"
-                    : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, color 150ms",
+                  transition:
+                    "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms, color 150ms",
                 }}
                 className={cn(
-                  "absolute top-1/2 left-1/2 shrink-0 rounded-full px-4 py-1 text-base font-semibold whitespace-nowrap",
+                  "absolute top-1/2 left-1/2 shrink-0 rounded-full px-3.5 py-1 text-base font-semibold whitespace-nowrap",
                   isCentered
                     ? "z-10 bg-primary text-primary-foreground shadow-sm"
                     : isAerial

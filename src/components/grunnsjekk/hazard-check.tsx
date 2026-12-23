@@ -129,11 +129,17 @@ export function HazardCheck() {
 
   useEffect(() => {
     setShowZoomHint(false);
-    if (!currentHazardInfo?.zoomHint) return;
-    const timer = window.setTimeout(() => {
+    if (currentHazardInfo?.id !== "veitrafikkstoy" || !currentHazardInfo?.zoomHint) return;
+    const showTimer = window.setTimeout(() => {
       setShowZoomHint(true);
     }, 1500);
-    return () => window.clearTimeout(timer);
+    const hideTimer = window.setTimeout(() => {
+      setShowZoomHint(false);
+    }, 8500);
+    return () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, [currentHazardInfo?.id, currentHazardInfo?.zoomHint]);
 
   useEffect(() => {
@@ -432,8 +438,14 @@ export function HazardCheck() {
 
         <QuickGuideBox isAerial={isAerial} />
 
-        {showZoomHint && currentHazardInfo?.zoomHint && (
-          <div className="pointer-events-none absolute bottom-[106px] left-1/2 z-20 flex -translate-x-1/2 justify-center animate-in fade-in slide-in-from-bottom-1 duration-300 lg:hidden">
+        {currentHazardInfo?.zoomHint && (
+          <div
+            aria-hidden={!showZoomHint}
+            className={cn(
+              "pointer-events-none absolute bottom-[106px] left-1/2 z-20 flex -translate-x-1/2 justify-center transition-all duration-300 ease-out lg:hidden",
+              showZoomHint ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
+            )}
+          >
             <div
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out",
@@ -465,13 +477,15 @@ export function HazardCheck() {
             onSelectHazard={(id) => setActiveHazard(id)}
           />
 
-          {showZoomHint && currentHazardInfo?.zoomHint && (
+          {currentHazardInfo?.zoomHint && (
             <div
+              aria-hidden={!showZoomHint}
               className={cn(
-                "pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-colors duration-600 ease-in-out animate-in fade-in slide-in-from-top-1 duration-300",
+                "pointer-events-none inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium text-foreground shadow-md backdrop-blur-xl transition-all duration-300 ease-out",
                 isAerial
                   ? "border-white/80 bg-white/80"
                   : "border-white/50 bg-white/45",
+                showZoomHint ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
               )}
             >
               <Search className="size-3.5 shrink-0 text-primary" aria-hidden="true" />

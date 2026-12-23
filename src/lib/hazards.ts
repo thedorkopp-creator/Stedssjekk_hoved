@@ -147,7 +147,7 @@ export const HAZARDS: Hazard[] = [
       },
       {
         swatch: "flom-lilla",
-        label: "Lilla skravert / prikket felt",
+        label: "Lilla felt",
         text: "Innenfor aktsomhetsområde for flom (eller tett inntil).",
       },
     ],
@@ -285,7 +285,7 @@ export const HAZARDS: Hazard[] = [
       },
       {
         swatch: "kulturminner-rod",
-        label: "Rødt skravert felt med rød kant",
+        label: "Rødt felt",
         text: "Vernet naturområde (nasjonalpark, naturreservat eller landskapsvernområde).",
       },
     ],
@@ -300,7 +300,6 @@ export const HAZARDS: Hazard[] = [
     attributionUrl: "https://www.kulturminnesok.no/",
     licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Freda kulturminner, verneverdige miljøer og sikringssoner",
-    zoomHint: "Zoom inn på kartet for å se enkeltminner og sikringssoner",
     wmsUrl: ["https:/", "kart" + ".ra.no", "wms", "kulturminner2"].join("/"),
     wmsLayer: "Kulturminner",
     wmsVersion: "1.1.1",
@@ -349,7 +348,6 @@ export const HAZARDS: Hazard[] = [
     attributionUrl: "https://grunnforurensning.miljodirektoratet.no/",
     licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Registrerte lokaliteter med forurenset grunn eller mistanke om forurensning",
-    zoomHint: "Zoom inn på kartet for å se lokaliteter med grunnforurensning",
     wmsUrl: [
       "https:/",
       "kart3" + ".miljodirektoratet.no",

@@ -15,6 +15,7 @@ import {
   discoverWmsLayer,
   wmsTileUrl,
   type Hazard,
+  type HazardId,
   type LayerState,
   type SelectedPlace,
 } from "@/lib/hazards";
@@ -60,6 +61,13 @@ interface HazardMapProps {
   showPropertyBorders: boolean;
   onTogglePropertyBorders: () => void;
   onMapReady?: () => void;
+}
+
+function getHazardOpacity(hazardId: HazardId, isAerial: boolean): number {
+  if (hazardId === "grunnforurensning") {
+    return isAerial ? 0.92 : 0.45;
+  }
+  return isAerial ? 0.9 : 0.65;
 }
 
 function createPinElement(draggable: boolean): HTMLDivElement {
@@ -348,6 +356,12 @@ export default function HazardMap({
             "raster-opacity": 0,
             "raster-opacity-transition": { duration: 350, delay: 0 },
             "raster-fade-duration": 250,
+            ...(hazard.id === "grunnforurensning"
+              ? {
+                  "raster-brightness-min": 0.24,
+                  "raster-contrast": -0.05,
+                }
+              : {}),
           },
         });
 
@@ -395,14 +409,26 @@ export default function HazardMap({
     const map = mapRef.current;
     if (!map || !ready) return;
 
-    const targetOpacity = isAerial ? 0.9 : 0.65;
     const hideTimers: number[] = [];
 
     for (const hazard of HAZARDS) {
       const isVisible = Boolean(layers[hazard.id]);
+      if (hazard.id === "grunnforurensning") {
+        map.setPaintProperty(
+          hazard.id,
+          "raster-brightness-min",
+          isAerial ? 0.34 : 0.24,
+        );
+        map.setPaintProperty(
+          hazard.id,
+          "raster-contrast",
+          isAerial ? 0.22 : -0.05,
+        );
+      }
+
       if (isVisible) {
         map.setLayoutProperty(hazard.id, "visibility", "visible");
-        map.setPaintProperty(hazard.id, "raster-opacity", targetOpacity);
+        map.setPaintProperty(hazard.id, "raster-opacity", getHazardOpacity(hazard.id, isAerial));
       } else {
         map.setPaintProperty(hazard.id, "raster-opacity", 0);
         const timer = window.setTimeout(() => {
