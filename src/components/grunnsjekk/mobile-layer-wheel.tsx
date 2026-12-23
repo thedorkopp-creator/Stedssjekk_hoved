@@ -8,8 +8,10 @@ const ITEM_SLOTS: Record<HazardId, number> = {
   flom: 96,
   radon: 106,
   steinsprang: 148,
-  kulturminner: 134,
   terreng: 114,
+  kulturminner: 134,
+  kulturminner_ra: 156,
+  grunnforurensning: 156,
   veitrafikkstoy: 114,
   jernbanestoy: 114,
 };
@@ -44,8 +46,8 @@ function getCircularOffsetPx(wheelPos: number, targetIndex: number): number {
     const nextIdx = wrapIndex(currentIdx + dir, TOTAL_ITEMS);
     const currHazard = HAZARDS[currentIdx];
     const nextHazard = HAZARDS[nextIdx];
-    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 116;
-    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 116;
+    const currSlot = (currHazard ? ITEM_SLOTS[currHazard.id] : undefined) ?? 120;
+    const nextSlot = (nextHazard ? ITEM_SLOTS[nextHazard.id] : undefined) ?? 120;
     const stepDistance = (currSlot + nextSlot) / 2;
 
     totalPx += dir * step * stepDistance;

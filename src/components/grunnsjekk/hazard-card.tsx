@@ -73,6 +73,46 @@ const SWATCH_STYLES: Record<SwatchStyle, CSSProperties> = {
     backgroundColor: "rgba(192, 38, 211, 0.35)",
     borderColor: "rgb(162, 28, 175)",
   },
+  "ra-kulturminne-rod": {
+    backgroundColor: "rgba(255, 80, 80, 0.65)",
+    borderColor: "rgb(185, 28, 28)",
+  },
+  "ra-sikringssone-oransje": {
+    backgroundColor: "rgba(255, 185, 70, 0.7)",
+    borderColor: "rgb(202, 138, 4)",
+  },
+  "ra-listefort-gul": {
+    backgroundColor: "rgba(255, 245, 90, 0.8)",
+    borderColor: "rgb(180, 150, 10)",
+  },
+  "ra-uavklart-bla": {
+    backgroundColor: "rgba(110, 135, 255, 0.65)",
+    borderColor: "rgb(67, 56, 202)",
+  },
+  "ra-utenvern-turkis": {
+    backgroundColor: "rgba(100, 215, 240, 0.65)",
+    borderColor: "rgb(2, 132, 199)",
+  },
+  "forurensning-gra": {
+    backgroundColor: "rgba(75, 80, 85, 0.78)",
+    borderColor: "rgb(40, 45, 50)",
+  },
+  "forurensning-gul": {
+    backgroundColor: "rgba(250, 245, 115, 0.85)",
+    borderColor: "rgb(185, 165, 20)",
+  },
+  "forurensning-oransje": {
+    backgroundColor: "rgba(249, 135, 55, 0.72)",
+    borderColor: "rgb(217, 119, 6)",
+  },
+  "forurensning-rod": {
+    backgroundColor: "rgba(239, 75, 75, 0.72)",
+    borderColor: "rgb(185, 28, 28)",
+  },
+  "forurensning-lilla": {
+    backgroundColor: "rgba(230, 160, 240, 0.75)",
+    borderColor: "rgb(168, 85, 247)",
+  },
   "terreng-gronn": {
     backgroundColor: "rgba(74, 222, 128, 0.45)",
     borderColor: "rgb(22, 163, 74)",
@@ -117,6 +157,9 @@ function LegendSwatch({ swatch }: { swatch: SwatchStyle }) {
   );
 }
 
+const KULTURMINNE_ICON_LEGEND_URL =
+  "https://kart.ra.no/wms/kulturminner2?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=Kulturminner&format=image/png";
+
 interface HazardCardProps {
   hazard: Hazard;
 }
@@ -146,9 +189,47 @@ export function HazardCard({ hazard }: HazardCardProps) {
         ))}
       </ul>
 
+      {hazard.id === "kulturminner_ra" && (
+        <div className="mt-3.5 border-t border-border pt-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Ikoner på kartet
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Ikonet viser hva slags kulturminne det er:
+          </p>
+          <div className="mt-2 overflow-hidden rounded-xl border border-border/70 bg-white px-2.5 pt-2">
+            <img
+              src={KULTURMINNE_ICON_LEGEND_URL}
+              alt="Kartikoner fra Riksantikvaren"
+              loading="lazy"
+              className="mb-[-96px] max-w-full object-contain object-top"
+            />
+          </div>
+        </div>
+      )}
+
       <div className="mt-4 rounded-xl border border-border bg-secondary px-3.5 py-3 text-sm leading-relaxed">
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">Kort fortalt</p>
         <p className="mt-1 text-foreground">{hazard.buyerAdvice}</p>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span>
+          Kilde:{" "}
+          {hazard.attributionUrl ? (
+            <a
+              href={hazard.attributionUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-foreground"
+            >
+              {hazard.attributionText}
+            </a>
+          ) : (
+            hazard.attributionText
+          )}
+        </span>
+        <span>Lisens: {hazard.licenseText}</span>
       </div>
     </article>
   );

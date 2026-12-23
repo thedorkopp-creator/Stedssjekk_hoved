@@ -5,6 +5,8 @@ export type HazardId =
   | "steinsprang"
   | "terreng"
   | "kulturminner"
+  | "kulturminner_ra"
+  | "grunnforurensning"
   | "veitrafikkstoy"
   | "jernbanestoy";
 
@@ -23,6 +25,16 @@ export type SwatchStyle =
   | "steinsprang-oransje"
   | "kulturminner-rod"
   | "kulturminner-lilla"
+  | "ra-kulturminne-rod"
+  | "ra-sikringssone-oransje"
+  | "ra-listefort-gul"
+  | "ra-uavklart-bla"
+  | "ra-utenvern-turkis"
+  | "forurensning-gra"
+  | "forurensning-gul"
+  | "forurensning-oransje"
+  | "forurensning-rod"
+  | "forurensning-lilla"
   | "terreng-gronn"
   | "terreng-gul"
   | "terreng-rod"
@@ -42,13 +54,20 @@ export interface Hazard {
   id: HazardId;
   title: string;
   source: string;
+  attributionText: string;
+  attributionUrl?: string;
+  licenseText: string;
   summary: string;
   zoomHint?: string;
   wmsUrl: string;
   wmsLayer: string;
   wmsStyle?: string;
   wmsVersion?: "1.1.1" | "1.3.0";
+  wmsTileSize?: number;
+  wmsDpi?: number;
+  wmsExtraParams?: Record<string, string>;
   autoDiscoverLayers?: boolean;
+  legendGraphicUrls?: string[];
   legend: LegendItem[];
   buyerAdvice: string;
 }
@@ -58,6 +77,9 @@ export const HAZARDS: Hazard[] = [
     id: "kvikkleire",
     title: "Kvikkleire",
     source: "NVE",
+    attributionText: "Kvikkleire © NVE",
+    attributionUrl: "https://www.nve.no/flaum-og-skred/kartlegging/kvikkleire/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Kartlagte kvikkleiresoner med faregrad",
     wmsUrl: [
       "https:/",
@@ -97,12 +119,15 @@ export const HAZARDS: Hazard[] = [
       },
     ],
     buyerAdvice:
-      "Striper viser selve løsneområdet der et skred kan starte, mens prikker viser utløpsområdet der skredmasser kan nå. Mange boliger står trygt i slike soner, men ligger eiendommen i et markert felt bør du sjekke grunnforholdene med kommunen og regne med krav om geoteknisk vurdering før graving eller utbygging.",
+      "Striper viser selve løsneområdet der et skred kan starte, mens prikker viser utløpsområdet der skredmasser kan nå. Mange bygninger står trygt i slike soner, men ligger eiendommen i et markert felt bør grunnforholdene sjekkes med kommunen, og det kreves normalt geoteknisk vurdering før graving eller utbygging.",
   },
   {
     id: "flom",
     title: "Flomfare",
     source: "NVE",
+    attributionText: "Flomfare © NVE",
+    attributionUrl: "https://www.nve.no/flaum-og-skred/kartlegging/flaum/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Aktsomhetsområder for flom langs elver og bekker",
     wmsUrl: [
       "https:/",
@@ -127,12 +152,15 @@ export const HAZARDS: Hazard[] = [
       },
     ],
     buyerAdvice:
-      "Kartet viser hvor det kan være flomfare, men sier ikke hvor ofte eller hvor høyt vannet kan komme. Ligger boligen i eller nær et markert felt, spør selger om tidligere vannskader, se nøye på kjeller og drenering, og sjekk vilkårene hos forsikringsselskapet før du legger inn bud.",
+      "Kartet viser hvor det kan være flomfare, men sier ikke hvor ofte eller hvor høyt vannet kan komme. Ligger eiendommen i eller nær et markert felt, er det lurt å undersøke tidligere vannstander, sjekke kjeller og drenering nøye, og avklare vilkår med forsikringsselskapet.",
   },
   {
     id: "radon",
     title: "Radon-aktsomhet",
     source: "NGU",
+    attributionText: "Radon © NGU",
+    attributionUrl: "https://www.ngu.no/emne/radon",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Sannsynlighet for høye radonnivåer ut fra berggrunnen",
     wmsUrl: ["https:/", "geo" + ".ngu.no", "mapserver", "RadonWMS2"].join("/"),
     wmsLayer: "Radon_aktsomhet",
@@ -155,16 +183,19 @@ export const HAZARDS: Hazard[] = [
       {
         swatch: "radon-gra",
         label: "Grått felt",
-        text: "Usikker aktsomhet (for lite geologisk datagrunnlag til å vurdere sannsynligheten).",
+        text: "Usikker aktsomhet (for lite geologisk datagrunlag til å vurdere sannsynligheten).",
       },
     ],
     buyerAdvice:
-      "Radon er en usynlig og luktfri gass fra grunnen som øker risikoen for lungekreft over tid. Kartet viser bare sannsynligheten i området – det eneste som gir svar for en bestemt bolig er en måling. Be selger om måleresultater, eller mål selv i vinterhalvåret. Høye verdier kan som regel løses med radonsug eller bedre ventilasjon.",
+      "Radon er en usynlig og luktfri gass fra grunnen som øker risikoen for lungekreft over tid. Kartet viser bare sannsynligheten i området – det eneste som gir svar for en bestemt bygning er en fysisk måling i vinterhalvåret. Høye verdier kan som regel løses med radonsug eller bedre ventilasjon.",
   },
   {
     id: "steinsprang",
     title: "Steinsprang",
     source: "NVE",
+    attributionText: "Steinsprang © NVE",
+    attributionUrl: "https://www.nve.no/flaum-og-skred/kartlegging/skred/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Aktsomhetsområder for steinsprang fra bratte fjellsider",
     wmsUrl: [
       "https:/",
@@ -200,6 +231,9 @@ export const HAZARDS: Hazard[] = [
     id: "terreng",
     title: "Terrenghelning",
     source: "Kartverket",
+    attributionText: "Terreng © Kartverket",
+    attributionUrl: "https://www.kartverket.no/",
+    licenseText: "Creative Commons Navngivelse 4.0 (CC BY 4.0)",
     summary: "Helningsgrad i terrenget beregnet fra digital høydemodell",
     wmsUrl: ["https:/", "wms" + ".geonorge.no", "skwms1", "wms.hoyde-dtm"].join("/"),
     wmsLayer: "DTM:helning_grader",
@@ -228,6 +262,9 @@ export const HAZARDS: Hazard[] = [
     id: "kulturminner",
     title: "Naturvern",
     source: "Miljødirektoratet",
+    attributionText: "Naturvern © Miljødirektoratet",
+    attributionUrl: "https://naturbase.no/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Nasjonalparker, naturreservater og landskapsvernområder",
     wmsUrl: [
       "https:/",
@@ -253,12 +290,120 @@ export const HAZARDS: Hazard[] = [
       },
     ],
     buyerAdvice:
-      "Ligger en tomt eller fritidseiendom inne i eller rett inntil et verneområde (som naturreservat eller landskapsvernområde), gjelder strenge regler for bygging, tilbygg, brygge, veibygging og hogst. Sjekk alltid verneforskriften for området og reguleringsplanen i kommunen før du kjøper.",
+      "Ligger en eiendom inne i eller rett inntil et verneområde (som naturreservat eller landskapsvernområde), gjelder strenge regler for bygging, tilbygg, brygge, veibygging, ferdsel og hogst. Sjekk alltid verneforskriften for området og reguleringsplanen i kommunen før tiltak planlegges.",
+  },
+  {
+    id: "kulturminner_ra",
+    title: "Kulturminner",
+    source: "Riksantikvaren",
+    attributionText: "Kulturminner © Riksantikvaren",
+    attributionUrl: "https://www.kulturminnesok.no/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
+    summary: "Freda kulturminner, verneverdige miljøer og sikringssoner",
+    zoomHint: "Zoom inn på kartet for å se enkeltminner og sikringssoner",
+    wmsUrl: ["https:/", "kart" + ".ra.no", "wms", "kulturminner2"].join("/"),
+    wmsLayer: "Kulturminner",
+    wmsVersion: "1.1.1",
+    wmsTileSize: 512,
+    wmsDpi: 180,
+    legend: [
+      {
+        swatch: "none",
+        label: "Ingen markering",
+        text: "Ingen registrerte kulturminner i området.",
+      },
+      {
+        swatch: "ra-utenvern-turkis",
+        label: "Lyseblått felt (Uten vern)",
+        text: "Registrert i databasen for historisk oversikt, men har ikke formelt vern.",
+      },
+      {
+        swatch: "ra-uavklart-bla",
+        label: "Mørkeblått felt (Uavklart)",
+        text: "Registrert kulturminne der vernestatus ennå ikke er endelig avklart.",
+      },
+      {
+        swatch: "ra-listefort-gul",
+        label: "Gult felt (Listeført)",
+        text: "Vurdert som verneverdig av kommunen eller fylket – kan gi begrensninger i byggesaker.",
+      },
+      {
+        swatch: "ra-sikringssone-oransje",
+        label: "Oransje felt (Verneverdig)",
+        text: "Vernet etter plan- og bygningsloven – strenge føringer for fasade, vinduer og utbygging.",
+      },
+      {
+        swatch: "ra-kulturminne-rod",
+        label: "Rødt felt (Fredet)",
+        text: "Strengest vern – lovfestet fredet etter kulturminneloven. Krever dispensasjon før graving, påbygg eller endringer.",
+      },
+    ],
+    buyerAdvice:
+      "Symbolene på kartet viser hva slags kulturminne det er (for eksempel bygning, kirke, arkeologisk minne eller ruin), mens fargen på feltet viser hvor strengt vernet er. Ligger en eiendom eller et område i et rødt, oransje eller gult felt, bør reguleringsplanen sjekkes før graving, drenering eller utvendige endringer. Detaljer for hvert enkelt minne kan slås opp i Kulturminnesøk.",
+  },
+  {
+    id: "grunnforurensning",
+    title: "Grunnforurensning",
+    source: "Miljødirektoratet",
+    attributionText: "Grunnforurensning © Miljødirektoratet",
+    attributionUrl: "https://grunnforurensning.miljodirektoratet.no/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
+    summary: "Registrerte lokaliteter med forurenset grunn eller mistanke om forurensning",
+    zoomHint: "Zoom inn på kartet for å se lokaliteter med grunnforurensning",
+    wmsUrl: [
+      "https:/",
+      "kart3" + ".miljodirektoratet.no",
+      "arcgis",
+      "services",
+      "grunnforurensning",
+      "MapServer",
+      "WMSServer",
+    ].join("/"),
+    wmsLayer: "forurenset_omraade_pkt,forurenset_omraade,forurenset_omraade_tilstand",
+    wmsVersion: "1.1.1",
+    wmsTileSize: 512,
+    legend: [
+      {
+        swatch: "none",
+        label: "Ingen markering",
+        text: "Ingen registrert grunnforurensning i Miljødirektoratets database.",
+      },
+      {
+        swatch: "forurensning-gra",
+        label: "Mørkegrått felt / prikk",
+        text: "Registrert lokalitet uten tilstandsklasse (mistanke om forurensning, eldre registrering eller ikke ferdig undersøkt).",
+      },
+      {
+        swatch: "forurensning-gul",
+        label: "Gult felt",
+        text: "Akseptabel tilstand ved dagens arealbruk (påvirkningsgrad 1) – krever tiltaksplan ved graving eller endret bruk.",
+      },
+      {
+        swatch: "forurensning-oransje",
+        label: "Oransje felt",
+        text: "Akseptabel tilstand med vilkår / behov for oppfølging ved terrenginngrep.",
+      },
+      {
+        swatch: "forurensning-lilla",
+        label: "Lilla / rosa felt",
+        text: "Påvist forurenset grunn (påvirkningsgrad 2) – krever særlige hensyn og tiltak ved graving.",
+      },
+      {
+        swatch: "forurensning-rod",
+        label: "Rødt felt",
+        text: "Ikke akseptabel tilstand (påvirkningsgrad 3) – høy forurensningsgrad som krever opprydding eller tiltak.",
+      },
+    ],
+    buyerAdvice:
+      "Det er bare et fåtall av de registrerte lokalitetene som har fått en egen tilstandsklasse (gult, oransje, lilla eller rødt). De aller fleste registrerte områdene med forurenset grunn eller mistanke om forurensning vises derfor som mørkegrå felt (og prikker når du zoomer ut). Ved graving i registrerte områder krever forurensningsforskriften en tiltaksplan godkjent av kommunen.",
   },
   {
     id: "veitrafikkstoy",
     title: "Veitrafikkstøy",
     source: "Statens vegvesen",
+    attributionText: "Veitrafikkstøy © Statens vegvesen",
+    attributionUrl: "https://www.vegvesen.no/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Beregnede støysoner langs europa-, riks- og fylkesveier",
     zoomHint: "Zoom inn på kartet for å se støysonene",
     wmsUrl: [
@@ -305,12 +450,15 @@ export const HAZARDS: Hazard[] = [
       },
     ],
     buyerAdvice:
-      "Støysonene er beregnet ut fra trafikkmengde, fartsgrense og terreng etter retningslinje T-1442. Gult og oransje felt (55–65 dB) utgjør gul støysone der uteplasser og soverom kan merke trafikkstøy, mens rødt og lilla felt (over 65 dB) utgjør rød støysone med høy støybelastning der ny boligbygging normalt ikke tillates uten spesielle avbøtende tiltak og stille side.",
+      "Støysonene er beregnet ut fra trafikkmengde, fartsgrense og terreng etter retningslinje T-1442. Gult og oransje felt (55–65 dB) utgjør gul støysone der uteplasser og oppholdsrom kan merke trafikkstøy, mens rødt og lilla felt (over 65 dB) utgjør rød støysone med høy støybelastning der ny bebyggelse normalt ikke tillates uten spesielle avbøtende tiltak og stille side.",
   },
   {
     id: "jernbanestoy",
     title: "Jernbanestøy",
     source: "Bane NOR",
+    attributionText: "Jernbanestøy © Bane NOR",
+    attributionUrl: "https://www.banenor.no/",
+    licenseText: "Norsk lisens for offentlige data (NLOD)",
     summary: "Beregnede støysoner langs det norske jernbanenettet",
     wmsUrl: [
       "https:/",
@@ -334,17 +482,25 @@ export const HAZARDS: Hazard[] = [
       },
       {
         swatch: "stoy-rod",
-        label: "Rødt felt",
+        label: "Rød støysone",
         text: "Rød støysone (over 68 dB døgnmiddel) – høy støybelastning nær jernbanelinjen.",
       },
     ],
     buyerAdvice:
-      "Jernbanestøy oppleves ofte som kraftige støypulser når godstog eller persontog passerer, selv om døgnmiddelverdien er innenfor grensene. Merk at kartlaget ikke viser støysoner der sporet går i tunnel, eller på strekninger med færre togavganger som ennå ikke er støykartlagt av Bane NOR. Sjekk om bygningen har lydisolerende vinduer, og vurder hvor utsatt uteoppholdsarealer og soverom er mot sporet.",
+      "Jernbanestøy oppleves ofte som kraftige støypulser når godstog eller persontog passerer, selv om døgnmiddelverdien er innenfor grensene. Merk at kartlaget ikke viser støysoner der sporet går i tunnel, eller på strekninger med færre togavganger som ennå ikke er støykartlagt av Bane NOR. Lydisolerende vinduer og plassering av uteplass og soverom bort fra sporet har stor betydning.",
   },
 ];
 
 export function wmsTileUrl(hazard: Hazard, overrideLayers?: string, overrideStyle?: string): string {
   const version = hazard.wmsVersion ?? "1.1.1";
+  const tileSize = String(hazard.wmsTileSize ?? 256);
+  const dpiParams: Record<string, string> = hazard.wmsDpi
+    ? {
+        dpi: String(hazard.wmsDpi),
+        map_resolution: String(hazard.wmsDpi),
+        format_options: `dpi:${hazard.wmsDpi}`,
+      }
+    : {};
   const params = new URLSearchParams({
     service: "WMS",
     request: "GetMap",
@@ -353,8 +509,10 @@ export function wmsTileUrl(hazard: Hazard, overrideLayers?: string, overrideStyl
     styles: overrideStyle ?? hazard.wmsStyle ?? "",
     format: "image/png",
     transparent: "true",
-    width: "256",
-    height: "256",
+    width: tileSize,
+    height: tileSize,
+    ...dpiParams,
+    ...(hazard.wmsExtraParams ?? {}),
   });
   if (version === "1.1.1") {
     params.set("srs", "EPSG:3857");

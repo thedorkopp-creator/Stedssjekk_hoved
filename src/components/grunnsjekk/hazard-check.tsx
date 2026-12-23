@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { AddressSearch } from "@/components/grunnsjekk/address-search";
 import { BrandMark } from "@/components/grunnsjekk/brand-mark";
+import { DesktopLayerWheel } from "@/components/grunnsjekk/desktop-layer-wheel";
 import { HazardCard } from "@/components/grunnsjekk/hazard-card";
 import HazardMap, { MapCreditsPill, type Basemap } from "@/components/grunnsjekk/hazard-map";
 import { MobileLayerWheel } from "@/components/grunnsjekk/mobile-layer-wheel";
@@ -31,6 +32,8 @@ const SHORT_LABELS: Record<HazardId, string> = {
   radon: "Radon",
   steinsprang: "Steinsprang",
   kulturminner: "Naturvern",
+  kulturminner_ra: "Kulturminner",
+  grunnforurensning: "Forurensning",
   terreng: "Terreng",
   veitrafikkstoy: "Veistøy",
   jernbanestoy: "Togstøy",
@@ -42,6 +45,8 @@ const URL_SLUGS: Record<HazardId, string> = {
   radon: "radon",
   steinsprang: "steinsprang",
   kulturminner: "naturvern",
+  kulturminner_ra: "kulturminner",
+  grunnforurensning: "forurensning",
   terreng: "terreng",
   veitrafikkstoy: "veistoy",
   jernbanestoy: "togstoy",
@@ -53,7 +58,10 @@ const SLUG_TO_HAZARD: Record<string, HazardId> = {
   radon: "radon",
   steinsprang: "steinsprang",
   naturvern: "kulturminner",
-  kulturminner: "kulturminner",
+  kulturminner: "kulturminner_ra",
+  kulturminner_ra: "kulturminner_ra",
+  forurensning: "grunnforurensning",
+  grunnforurensning: "grunnforurensning",
   terreng: "terreng",
   veistoy: "veitrafikkstoy",
   veitrafikkstoy: "veitrafikkstoy",
@@ -110,6 +118,7 @@ export function HazardCheck() {
 
   const isAerial = basemap === "flyfoto";
   const currentHazardInfo = HAZARDS.find((h) => h.id === activeHazard);
+  const activeHazards = currentHazardInfo ? [currentHazardInfo] : [];
 
   useEffect(() => {
     const fallbackTimer = window.setTimeout(() => {
@@ -194,13 +203,11 @@ export function HazardCheck() {
     radon: activeHazard === "radon",
     steinsprang: activeHazard === "steinsprang",
     kulturminner: activeHazard === "kulturminner",
+    kulturminner_ra: activeHazard === "kulturminner_ra",
+    grunnforurensning: activeHazard === "grunnforurensning",
     terreng: activeHazard === "terreng",
     veitrafikkstoy: activeHazard === "veitrafikkstoy",
     jernbanestoy: activeHazard === "jernbanestoy",
-  };
-
-  const toggleHazard = (id: HazardId) => {
-    setActiveHazard((current) => (current === id ? null : id));
   };
 
   const clearSelected = () => {
@@ -309,6 +316,7 @@ export function HazardCheck() {
             <MapCreditsPill
               isAerial={isAerial}
               showPropertyBorders={showPropertyBorders}
+              activeHazards={activeHazards}
               variant="mobile"
             />
           </div>
@@ -391,9 +399,9 @@ export function HazardCheck() {
               <p>
                 <span className="font-semibold text-foreground">Kilder:</span> Adressesøk,
                 eiendomsgrenser og terrenghelning fra Kartverket. Kvikkleire, flom og steinsprang fra
-                NVE. Radon fra NGU. Naturvern fra Miljødirektoratet. Veitrafikkstøy fra Statens
-                vegvesen og jernbanestøy fra Bane NOR. Kartgrunnlag fra OpenStreetMap via
-                OpenFreeMap, flyfoto fra Esri.
+                NVE. Radon fra NGU. Naturvern og grunnforurensning fra Miljødirektoratet.
+                Kulturminner fra Riksantikvaren. Veitrafikkstøy fra Statens vegvesen og jernbanestøy
+                fra Bane NOR. Kartgrunnlag fra OpenStreetMap via OpenFreeMap, flyfoto fra Esri.
               </p>
               <p className="mt-2">
                 <span className="font-semibold text-foreground">Viktig:</span> Kartene er veiledende
@@ -450,37 +458,12 @@ export function HazardCheck() {
         </div>
 
         <div className="hidden lg:absolute lg:top-4 lg:left-[472px] lg:z-20 lg:flex lg:flex-col lg:items-start lg:gap-2">
-          <div
-            role="group"
-            aria-label="Velg kartlag"
-            className={cn(
-              "inline-flex max-w-[calc(100vw-820px)] flex-wrap gap-0.5 rounded-full border p-1 shadow-lg backdrop-blur-xl transition-colors duration-600 ease-in-out",
-              isAerial
-                ? "border-white/80 bg-white/80"
-                : "border-white/50 bg-white/45",
-            )}
-          >
-            {HAZARDS.map((hazard) => {
-              const isActive = activeHazard === hazard.id;
-              return (
-                <button
-                  key={hazard.id}
-                  type="button"
-                  onClick={() => toggleHazard(hazard.id)}
-                  className={cn(
-                    "rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-all duration-200",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : isAerial
-                        ? "text-foreground/90 hover:bg-white/60 hover:text-foreground"
-                        : "text-foreground/85 hover:bg-white/45 hover:text-foreground",
-                  )}
-                >
-                  {SHORT_LABELS[hazard.id]}
-                </button>
-              );
-            })}
-          </div>
+          <DesktopLayerWheel
+            activeHazard={activeHazard}
+            shortLabels={SHORT_LABELS}
+            isAerial={isAerial}
+            onSelectHazard={(id) => setActiveHazard(id)}
+          />
 
           {showZoomHint && currentHazardInfo?.zoomHint && (
             <div

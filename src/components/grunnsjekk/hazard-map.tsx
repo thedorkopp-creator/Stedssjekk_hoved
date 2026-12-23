@@ -14,6 +14,7 @@ import {
   HAZARDS,
   discoverWmsLayer,
   wmsTileUrl,
+  type Hazard,
   type LayerState,
   type SelectedPlace,
 } from "@/lib/hazards";
@@ -116,10 +117,12 @@ function MapButton({
 export function MapCreditsPill({
   isAerial,
   showPropertyBorders,
+  activeHazards = [],
   variant = "desktop",
 }: {
   isAerial: boolean;
   showPropertyBorders: boolean;
+  activeHazards?: Hazard[];
   variant?: "desktop" | "mobile";
 }) {
   const isMobile = variant === "mobile";
@@ -139,6 +142,27 @@ export function MapCreditsPill({
             ),
       )}
     >
+      {activeHazards.map((hazard) => (
+        <span
+          key={hazard.id}
+          className="inline-flex items-center whitespace-nowrap"
+        >
+          {hazard.attributionUrl ? (
+            <a
+              href={hazard.attributionUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              {hazard.attributionText}
+            </a>
+          ) : (
+            <span>{hazard.attributionText}</span>
+          )}
+          <span className="mx-1.5 opacity-60">|</span>
+        </span>
+      ))}
+
       <span
         aria-hidden={!showPropertyBorders}
         className={cn(
@@ -223,6 +247,7 @@ export default function HazardMap({
   const [mobileLayersOpen, setMobileLayersOpen] = useState(false);
 
   const isAerial = basemap === "flyfoto";
+  const activeHazards = HAZARDS.filter((hazard) => Boolean(layers[hazard.id]));
 
   useEffect(() => {
     const container = containerRef.current;
@@ -611,6 +636,7 @@ export default function HazardMap({
         <MapCreditsPill
           isAerial={isAerial}
           showPropertyBorders={showPropertyBorders}
+          activeHazards={activeHazards}
           variant="desktop"
         />
       </div>
